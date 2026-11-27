@@ -1,0 +1,189 @@
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\appsettings.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.staticwebassets.runtime.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.staticwebassets.endpoints.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.exe
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.deps.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.runtimeconfig.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.pdb
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Azure.Core.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Azure.Identity.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.Data.SqlClient.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.Identity.Client.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.SqlServer.Server.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.ClientModel.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.Configuration.ConfigurationManager.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.Memory.Data.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.Runtime.Caching.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\de\Microsoft.Data.SqlClient.resources.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\es\Microsoft.Data.SqlClient.resources.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\fr\Microsoft.Data.SqlClient.resources.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\it\Microsoft.Data.SqlClient.resources.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\ja\Microsoft.Data.SqlClient.resources.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\ko\Microsoft.Data.SqlClient.resources.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\pt-BR\Microsoft.Data.SqlClient.resources.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\ru\Microsoft.Data.SqlClient.resources.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\zh-Hans\Microsoft.Data.SqlClient.resources.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\zh-Hant\Microsoft.Data.SqlClient.resources.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\unix\lib\net8.0\Microsoft.Data.SqlClient.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win\lib\net8.0\Microsoft.Data.SqlClient.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win-arm\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win\lib\net8.0\System.Runtime.Caching.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.csproj.AssemblyReference.cache
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\rpswa.dswa.cache.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.AssemblyInfoInputs.cache
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.AssemblyInfo.cs
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.csproj.CoreCompileInputs.cache
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\rjimswa.dswa.cache.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\rjsmrazor.dswa.cache.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\rjsmcshtml.dswa.cache.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\scopedcss\bundle\GRR.styles.css
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\staticwebassets.build.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\staticwebassets.build.json.cache
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\staticwebassets.development.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\staticwebassets.build.endpoints.json
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\swae.build.ex.cache
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.csproj.Up2Date
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\refint\GRR.dll
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.pdb
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.genruntimeconfig.cache
+C:\Users\ayath\Downloads\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\ref\GRR.dll
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-72e9c2cdd097435d9443b20591c34e82\appsettings.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-72e9c2cdd097435d9443b20591c34e82\GRR.staticwebassets.runtime.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-72e9c2cdd097435d9443b20591c34e82\GRR.staticwebassets.endpoints.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-72e9c2cdd097435d9443b20591c34e82\GRR.exe
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-72e9c2cdd097435d9443b20591c34e82\GRR.deps.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-72e9c2cdd097435d9443b20591c34e82\GRR.runtimeconfig.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-72e9c2cdd097435d9443b20591c34e82\GRR.dll
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-72e9c2cdd097435d9443b20591c34e82\GRR.pdb
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-76f065dc313340fbad048d655941ffc9\appsettings.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-76f065dc313340fbad048d655941ffc9\GRR.staticwebassets.runtime.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-76f065dc313340fbad048d655941ffc9\GRR.staticwebassets.endpoints.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-76f065dc313340fbad048d655941ffc9\GRR.exe
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-76f065dc313340fbad048d655941ffc9\GRR.deps.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-76f065dc313340fbad048d655941ffc9\GRR.runtimeconfig.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-76f065dc313340fbad048d655941ffc9\GRR.dll
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-76f065dc313340fbad048d655941ffc9\GRR.pdb
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-4ea03843f1fc4fecafe25d393c6c0896\appsettings.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-4ea03843f1fc4fecafe25d393c6c0896\GRR.staticwebassets.runtime.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-4ea03843f1fc4fecafe25d393c6c0896\GRR.staticwebassets.endpoints.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-4ea03843f1fc4fecafe25d393c6c0896\GRR.exe
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-4ea03843f1fc4fecafe25d393c6c0896\GRR.deps.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-4ea03843f1fc4fecafe25d393c6c0896\GRR.runtimeconfig.json
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-4ea03843f1fc4fecafe25d393c6c0896\GRR.dll
+C:\Users\ayath\AppData\Local\Temp\GRR-build-check-4ea03843f1fc4fecafe25d393c6c0896\GRR.pdb
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-ac5789b8940b4091b71b03d65b2c56b6\appsettings.json
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-ac5789b8940b4091b71b03d65b2c56b6\GRR.staticwebassets.runtime.json
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-ac5789b8940b4091b71b03d65b2c56b6\GRR.staticwebassets.endpoints.json
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-ac5789b8940b4091b71b03d65b2c56b6\GRR.exe
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-ac5789b8940b4091b71b03d65b2c56b6\GRR.deps.json
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-ac5789b8940b4091b71b03d65b2c56b6\GRR.runtimeconfig.json
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-ac5789b8940b4091b71b03d65b2c56b6\GRR.dll
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-ac5789b8940b4091b71b03d65b2c56b6\GRR.pdb
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-828be14a11644221aafe4cf63f637ab6\appsettings.json
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-828be14a11644221aafe4cf63f637ab6\GRR.staticwebassets.runtime.json
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-828be14a11644221aafe4cf63f637ab6\GRR.staticwebassets.endpoints.json
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-828be14a11644221aafe4cf63f637ab6\GRR.exe
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-828be14a11644221aafe4cf63f637ab6\GRR.deps.json
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-828be14a11644221aafe4cf63f637ab6\GRR.runtimeconfig.json
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-828be14a11644221aafe4cf63f637ab6\GRR.dll
+C:\Users\ayath\AppData\Local\Temp\GRR-admin-users-build-828be14a11644221aafe4cf63f637ab6\GRR.pdb
+C:\Users\ayath\AppData\Local\Temp\GRR-operator-verdict-build-22d940c689114d108c332ed24bca3a86\appsettings.json
+C:\Users\ayath\AppData\Local\Temp\GRR-operator-verdict-build-22d940c689114d108c332ed24bca3a86\GRR.staticwebassets.runtime.json
+C:\Users\ayath\AppData\Local\Temp\GRR-operator-verdict-build-22d940c689114d108c332ed24bca3a86\GRR.staticwebassets.endpoints.json
+C:\Users\ayath\AppData\Local\Temp\GRR-operator-verdict-build-22d940c689114d108c332ed24bca3a86\GRR.exe
+C:\Users\ayath\AppData\Local\Temp\GRR-operator-verdict-build-22d940c689114d108c332ed24bca3a86\GRR.deps.json
+C:\Users\ayath\AppData\Local\Temp\GRR-operator-verdict-build-22d940c689114d108c332ed24bca3a86\GRR.runtimeconfig.json
+C:\Users\ayath\AppData\Local\Temp\GRR-operator-verdict-build-22d940c689114d108c332ed24bca3a86\GRR.dll
+C:\Users\ayath\AppData\Local\Temp\GRR-operator-verdict-build-22d940c689114d108c332ed24bca3a86\GRR.pdb
+C:\Users\ayath\AppData\Local\Temp\GRR-trial-order-build-37b8059113ef40869d58a9c2228a5bfa\appsettings.json
+C:\Users\ayath\AppData\Local\Temp\GRR-trial-order-build-37b8059113ef40869d58a9c2228a5bfa\GRR.staticwebassets.runtime.json
+C:\Users\ayath\AppData\Local\Temp\GRR-trial-order-build-37b8059113ef40869d58a9c2228a5bfa\GRR.staticwebassets.endpoints.json
+C:\Users\ayath\AppData\Local\Temp\GRR-trial-order-build-37b8059113ef40869d58a9c2228a5bfa\GRR.exe
+C:\Users\ayath\AppData\Local\Temp\GRR-trial-order-build-37b8059113ef40869d58a9c2228a5bfa\GRR.deps.json
+C:\Users\ayath\AppData\Local\Temp\GRR-trial-order-build-37b8059113ef40869d58a9c2228a5bfa\GRR.runtimeconfig.json
+C:\Users\ayath\AppData\Local\Temp\GRR-trial-order-build-37b8059113ef40869d58a9c2228a5bfa\GRR.dll
+C:\Users\ayath\AppData\Local\Temp\GRR-trial-order-build-37b8059113ef40869d58a9c2228a5bfa\GRR.pdb
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\appsettings.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.staticwebassets.runtime.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.staticwebassets.endpoints.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.exe
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.deps.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.runtimeconfig.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\GRR.pdb
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Azure.Core.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Azure.Identity.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.Data.SqlClient.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.Identity.Client.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\Microsoft.SqlServer.Server.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.ClientModel.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.Configuration.ConfigurationManager.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.Memory.Data.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.Runtime.Caching.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\de\Microsoft.Data.SqlClient.resources.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\es\Microsoft.Data.SqlClient.resources.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\fr\Microsoft.Data.SqlClient.resources.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\it\Microsoft.Data.SqlClient.resources.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\ja\Microsoft.Data.SqlClient.resources.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\ko\Microsoft.Data.SqlClient.resources.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\pt-BR\Microsoft.Data.SqlClient.resources.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\ru\Microsoft.Data.SqlClient.resources.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\zh-Hans\Microsoft.Data.SqlClient.resources.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\zh-Hant\Microsoft.Data.SqlClient.resources.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\unix\lib\net8.0\Microsoft.Data.SqlClient.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win\lib\net8.0\Microsoft.Data.SqlClient.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win-arm\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\bin\Debug\net8.0\runtimes\win\lib\net8.0\System.Runtime.Caching.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.csproj.AssemblyReference.cache
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\rpswa.dswa.cache.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.AssemblyInfoInputs.cache
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.AssemblyInfo.cs
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.csproj.CoreCompileInputs.cache
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\rjimswa.dswa.cache.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\rjsmrazor.dswa.cache.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\rjsmcshtml.dswa.cache.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\scopedcss\bundle\GRR.styles.css
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\staticwebassets.build.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\staticwebassets.build.json.cache
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\staticwebassets.development.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\staticwebassets.build.endpoints.json
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\swae.build.ex.cache
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.csproj.Up2Date
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\refint\GRR.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.pdb
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.genruntimeconfig.cache
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\ref\GRR.dll
+C:\Users\HP\Downloads\GRR-DotNet-MSSQL (4)\GRR-DotNet-MSSQL\GRR-DotNet-MSSQL\obj\Debug\net8.0\GRR.sourcelink.json

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Padget Electronics - Digital GRR – Visual Inspection System</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Padget Electronics - Digital GRR – Visual Inspection System</h1>
+  </div>
+  <nav class="top-nav" id="topNav">
+    <button type="button" id="nav-operator" class="nav-btn active" data-view="operator">Operator Assessment</button>
+    <button type="button" id="nav-admin-setup" class="nav-btn" data-view="admin-setup">Admin: Reference Setup</button>
+    <button type="button" id="nav-admin-reports" class="nav-btn" data-view="admin-reports">Admin: Reports Dashboard</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ==================== VIEW 1: OPERATOR LOGIN ==================== -->
+  <section id="view-login" class="view-section active">
+    <div class="card login-box">
+      <div class="card-header">
+        <h2>Operator Visual Inspection Login</h2>
+      </div>
+
+      <div id="resumeSessionBanner" class="alert alert-warning" style="display:none;">
+        <strong>Interrupted Assessment Detected:</strong><br/>
+        <span id="resumeSessionText"></span>
+        <div style="margin-top:10px; display:flex; gap:8px;">
+          <button type="button" id="btnResumeSession" class="btn btn-primary">Resume Session</button>
+          <button type="button" id="btnDiscardSession" class="btn btn-outline">Discard &amp; Start Fresh</button>
+        </div>
+      </div>
+
+      <div id="loginSystemWarning" class="alert alert-danger" style="display:none;">
+        <strong>System Not Configured:</strong> The Master Reference Set (15 OK + 15 NG images) has not been configured by the Admin yet. Please configure it under <em>Admin: Reference Setup</em> before starting an operator test.
+      </div>
+
+      <form id="operatorLoginForm">
+        <div class="form-group">
+          <label for="opName">Employee Full Name *</label>
+          <input type="text" id="opName" class="form-control" placeholder="e.g., Rajesh Kumar" required autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="opId">Employee ID *</label>
+          <input type="text" id="opId" class="form-control" placeholder="e.g., EMP-10482" required autocomplete="off" />
+        </div>
+        <div class="alert alert-info" style="font-size:0.84rem;">
+          <strong>Assessment Protocol:</strong> 2 Trials &times; 30 Samples (60 Total Inspections)<br/>
+          <strong>Passing Threshold:</strong> &ge; 80.0% Overall Accuracy (&ge; 48/60 Correct)
+        </div>
+        <button type="submit" id="btnStartLogin" class="btn btn-primary" style="width:100%; padding:12px;">
+          Proceed to Assessment Instructions &rarr;
+        </button>
+      </form>
+
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: INSTRUCTIONS SCREEN ==================== -->
+  <section id="view-instructions" class="view-section">
+    <div class="card" style="max-width: 720px; margin: 10px auto;">
+      <div class="card-header">
+        <h2>Standard Operating Instructions – Visual GRR Test</h2>
+        <span class="badge badge-neutral" id="instrOperatorTag"></span>
+      </div>
+
+      <p style="margin-bottom:12px;">Please read the assessment rules carefully before starting <strong>Trial 1</strong>:</p>
+
+      <ul class="instruction-list">
+        <li>
+          <span class="step-num">1</span>
+          <div><strong>Two Sequential Trials (60 Inspections):</strong> You will inspect 30 product images in <strong>Trial 1</strong>, followed by the same 30 images in a randomized sequence in <strong>Trial 2</strong>.</div>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <div><strong>30-Second Time Limit Per Sample:</strong> Each image is displayed for a maximum of <strong>30 seconds</strong>. If no selection is made before the timer reaches 00s, the sample is automatically recorded as <strong>UNANSWERED</strong> (counted as incorrect).</div>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <div><strong>Single-Decision Lock &amp; Optional NG Remark:</strong> Clicking <strong>OK</strong> submits immediately. Clicking <strong>NG</strong> lets you optionally enter a brief defect description (not mandatory) before submitting. You cannot return to previous samples.</div>
+        </li>
+        <li>
+          <span class="step-num">4</span>
+          <div><strong>Blind Evaluation:</strong> No feedback or correct/incorrect status will be shown during the assessment.</div>
+        </li>
+      </ul>
+
+      <div style="display:flex; justify-content:space-between; gap:12px; margin-top:20px;">
+        <button type="button" id="btnCancelToLogin" class="btn btn-outline">&larr; Back</button>
+        <button type="button" id="btnStartTrial1" class="btn btn-success" style="padding:12px 24px; font-size:1rem;">
+          Start Trial 1 Now &rarr;
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: ACTIVE ASSESSMENT TRIAL ==================== -->
+  <section id="view-assessment" class="view-section">
+    <div class="assessment-hud">
+      <div class="hud-item">
+        <span>Operator</span>
+        <strong id="hudOperatorName">-</strong>
+      </div>
+      <div class="hud-item">
+        <span>Employee ID</span>
+        <strong id="hudOperatorId">-</strong>
+      </div>
+      <div class="hud-item">
+        <span>Active Stage</span>
+        <strong id="hudTrialLabel">Trial 1 of 2</strong>
+      </div>
+      <div class="hud-item">
+        <span>Sample Progress</span>
+        <strong id="hudProgressText">Sample 1 / 30</strong>
+      </div>
+      <div class="hud-item timer-box">
+        <span>Time Remaining</span>
+        <strong id="hudTimer" class="timer-display">30s</strong>
+      </div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="trialProgressBar"></div>
+    </div>
+
+    <div class="card" style="padding:18px;">
+      <div class="inspection-stage" id="inspectionStageBox">
+        <img id="assessmentSampleImg" src="" alt="Inspection Sample" draggable="false" />
+        <div class="stage-toolbar">
+          <div class="sample-caption" id="assessmentSampleCaption" style="margin-top:0;">Inspect the item carefully and classify as OK or NG</div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span id="assessmentImgResolution" style="color:#94a3b8; font-size:0.78rem; font-family:monospace;"></span>
+            <button type="button" id="btnToggleActualSize" class="btn-stage-zoom">100% Native Pixel Size</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="decision-controls" id="decisionButtonsContainer">
+        <button type="button" id="btnDecisionOK" class="btn-decision btn-decision-ok">
+          <span>OK (Conforming)</span>
+          <small>Accept Part / No Defect</small>
+        </button>
+        <button type="button" id="btnDecisionNG" class="btn-decision btn-decision-ng">
+          <span>NG (Non-Conforming)</span>
+          <small>Reject Part / Defect Present</small>
+        </button>
+      </div>
+
+      <!-- Optional NG Defect Description Input -->
+      <div id="ngRemarkDrawer" class="ng-remark-drawer" style="display:none;">
+        <label for="operatorNgDescInput">NG Selected — Defect Description (Optional / Not Mandatory):</label>
+        <input type="text" id="operatorNgDescInput" class="form-control" maxlength="120" placeholder="Optional: Describe defect observed (e.g., Solder bridge, Scratch, Missing pin)..." />
+        <div class="ng-remark-actions">
+          <button type="button" id="btnConfirmNg" class="btn btn-danger">Submit NG Decision &rarr;</button>
+          <button type="button" id="btnSkipNgDesc" class="btn btn-secondary">Skip Description &amp; Submit NG</button>
+          <button type="button" id="btnCancelNg" class="btn btn-outline">Change Choice</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: TRIAL 1 COMPLETE INTERSTITIAL ==================== -->
+  <section id="view-trial-complete" class="view-section">
+    <div class="card" style="max-width: 640px; margin: 20px auto; text-align: center;">
+      <div style="font-size:2.5rem; margin-bottom:8px;">&#9989;</div>
+      <h2 style="color:var(--primary); margin-bottom:10px;">Trial 1 Completed (30 / 30 Samples)</h2>
+      <p style="color:var(--text-muted); margin-bottom:18px;">
+        Your Trial 1 responses have been locked and recorded.<br/>
+        Next, you will complete <strong>Trial 2</strong> using the same 30 samples presented in a newly randomized order.
+      </p>
+      <div class="alert alert-info" style="text-align:left;">
+        <strong>Reminder:</strong> The 30-second countdown per image remains active in Trial 2. Click <strong>OK</strong> to submit immediately or <strong>NG</strong> to optionally note a defect description.
+      </div>
+      <button type="button" id="btnStartTrial2" class="btn btn-primary" style="padding:12px 28px; font-size:1rem;">
+        Start Trial 2 Now &rarr;
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 5: INDIVIDUAL GRR EVALUATION REPORT ==================== -->
+  <section id="view-report" class="view-section">
+    <div class="card">
+      <div class="card-header no-print">
+        <h2 id="reportViewTitle">Individual GRR Evaluation Report</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div id="reportExportControls" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btnExportIndividualCSV" class="btn btn-outline">Export CSV / Excel</button>
+            <button type="button" id="btnPrintReport" class="btn btn-primary">Print / Save as PDF</button>
+          </div>
+          <button type="button" id="btnFinishReport" class="btn btn-secondary">Finish &amp; Exit</button>
+        </div>
+      </div>
+
+      <!-- Verdict Header -->
+      <div id="reportVerdictBanner" class="verdict-banner verdict-pass">
+        <div>
+          <div style="font-size:0.82rem; font-weight:700; text-transform:uppercase;">Padget Electronics - Digital GRR – Visual Inspection System</div>
+          <h3 style="font-size:1.3rem; margin-top:2px;">Digital GRR Visual Inspection Evaluation Report</h3>
+        </div>
+        <div class="verdict-badge-lg" id="repVerdictBadge">Result: PASS</div>
+      </div>
+
+      <div id="reportAdminDetails">
+      <!-- Section 1: Operator & Session Metadata -->
+      <h3 style="font-size:1rem; color:var(--primary); margin-bottom:8px;">1. Operator &amp; Assessment Details</h3>
+      <div class="table-responsive" style="margin-bottom:20px;">
+        <table>
+          <tbody>
+            <tr>
+              <th style="width:20%;">Employee Name</th>
+              <td style="width:30%;" id="repOpName">-</td>
+              <th style="width:20%;">Employee ID</th>
+              <td style="width:30%;" id="repOpId">-</td>
+            </tr>
+            <tr>
+              <th>Assessment Date &amp; Time</th>
+              <td id="repDateTime">-</td>
+              <th>Passing Criterion</th>
+              <td>&ge; 80.0% Overall (&ge; 48 / 60 Correct)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Section 2: Trial 1 vs Trial 2 Performance Summary -->
+      <h3 style="font-size:1rem; color:var(--primary); margin-bottom:8px;">2. Trial 1 vs. Trial 2 Performance Summary</h3>
+      <div class="table-responsive" style="margin-bottom:16px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Evaluation Metric</th>
+              <th>Trial 1 (30 Samples)</th>
+              <th>Trial 2 (30 Samples – Randomized)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Correct Classifications</strong></td>
+              <td id="repT1Correct">-</td>
+              <td id="repT2Correct">-</td>
+            </tr>
+            <tr>
+              <td><strong>Incorrect / Mismatched</strong></td>
+              <td id="repT1Wrong">-</td>
+              <td id="repT2Wrong">-</td>
+            </tr>
+            <tr>
+              <td><strong>Unanswered (Timeout &gt;30s)</strong></td>
+              <td id="repT1Unanswered">-</td>
+              <td id="repT2Unanswered">-</td>
+            </tr>
+            <tr>
+              <td><strong>Trial Accuracy (%)</strong></td>
+              <td id="repT1Acc" style="font-weight:700;">-</td>
+              <td id="repT2Acc" style="font-weight:700;">-</td>
+            </tr>
+            <tr>
+              <td><strong>Average Decision Time / Sample</strong></td>
+              <td id="repT1AvgTime">-</td>
+              <td id="repT2AvgTime">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Section 3: Consolidated Final GRR Metrics -->
+      <h3 style="font-size:1rem; color:var(--primary); margin-bottom:4px;">3. Consolidated Final GRR Results</h3>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Inspections</div>
+          <div class="kpi-val" id="repTotalInspected">60</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Correct</div>
+          <div class="kpi-val" id="repTotalCorrect">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Mismatches</div>
+          <div class="kpi-val" id="repTotalWrong">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Unanswered</div>
+          <div class="kpi-val" id="repTotalUnanswered">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Overall GRR Accuracy</div>
+          <div class="kpi-val" id="repOverallAcc">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Overall Avg. Time</div>
+          <div class="kpi-val" id="repOverallTime">-</div>
+        </div>
+      </div>
+
+      <!-- Section 4: Sample-by-Sample Side-by-Side Comparison -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:22px; margin-bottom:8px;">
+        <h3 style="font-size:1rem; color:var(--primary);">4. Sample-Wise Comparison (Trial 1 vs. Trial 2)</h3>
+        <label class="no-print" style="font-size:0.85rem; cursor:pointer; display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="filterMismatchesOnly" />
+          Show Mismatches &amp; Unanswered Samples Only
+        </label>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">
+        Note: Evaluation status (CORRECT / WRONG) is determined strictly by the <strong>OK / NG</strong> classification match. NG defect descriptions are displayed for reference only.
+      </p>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Sample #</th>
+              <th>Ref. Standard &amp; NG Desc.</th>
+              <th>Trial 1 Answer &amp; NG Desc.</th>
+              <th>Trial 1 Result</th>
+              <th>Trial 1 Time</th>
+              <th>Trial 2 Answer &amp; NG Desc.</th>
+              <th>Trial 2 Result</th>
+              <th>Trial 2 Time</th>
+            </tr>
+          </thead>
+          <tbody id="repSampleComparisonBody"></tbody>
+        </table>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 6: ADMIN CREDENTIAL SETUP & LOGIN GATE ==================== -->
+  <section id="view-admin-auth" class="view-section">
+    <div class="card login-box">
+      <div class="card-header">
+        <h2 id="adminAuthTitle">Admin Authentication Required</h2>
+        <span class="badge badge-neutral">Restricted Area</span>
+      </div>
+
+      <!-- First-Time Admin Credential Setup Form -->
+      <div id="adminFirstSetupBox" style="display:none;">
+        <div class="alert alert-info">
+          <strong>First-Time Admin Credential Setup:</strong> No Admin credentials exist yet. Create an Admin Username and Password to protect <em>Reference Setup</em> and <em>Reports Dashboard</em>.
+        </div>
+        <form id="adminInitialSetupForm">
+          <div class="form-group">
+            <label for="initAdminUser">Create Admin Username *</label>
+            <input type="text" id="initAdminUser" class="form-control" placeholder="e.g., admin" required autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="initAdminPass">Create Admin Password *</label>
+            <input type="password" id="initAdminPass" class="form-control" placeholder="Minimum 8 characters" minlength="8" required />
+          </div>
+          <div class="form-group">
+            <label for="initAdminPassConfirm">Confirm Admin Password *</label>
+            <input type="password" id="initAdminPassConfirm" class="form-control" placeholder="Re-enter password" minlength="8" required />
+          </div>
+          <div id="initAdminError" class="alert alert-danger" style="display:none;"></div>
+          <div style="display:flex; gap:10px;">
+            <button type="button" class="btn btn-outline btn-back-operator">&larr; Back</button>
+            <button type="submit" class="btn btn-primary" style="flex:1;">Save Admin Credentials &amp; Continue</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Existing Admin Login Form -->
+      <div id="adminLoginBox" style="display:none;">
+        <form id="adminLoginForm">
+          <div class="form-group">
+            <label for="loginAdminUser">Admin Username *</label>
+            <input type="text" id="loginAdminUser" class="form-control" placeholder="Enter Admin Username" required autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="loginAdminPass">Admin Password *</label>
+            <input type="password" id="loginAdminPass" class="form-control" placeholder="Enter Admin Password" required />
+          </div>
+          <div id="loginAdminError" class="alert alert-danger" style="display:none;"></div>
+          <div style="display:flex; gap:10px;">
+            <button type="button" class="btn btn-outline btn-back-operator">&larr; Back</button>
+            <button type="submit" class="btn btn-primary" style="flex:1;">Unlock Admin Access</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 7: ADMIN REFERENCE SETUP ==================== -->
+  <section id="view-admin-setup" class="view-section">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Admin: Master Reference Sample Configuration (30 Images)</h2>
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">
+            Upload exactly 30 inspection images and assign <strong>15 OK</strong> and <strong>15 NG</strong> master labels. Optional defect descriptions may be added for NG items.
+          </p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnToggleCredPanel" class="btn btn-outline">Admin Credentials</button>
+          <button type="button" id="btnLoadDemoData" class="btn btn-outline">Load 30 Images</button>
+          <button type="button" id="btnClearAdminDraft" class="btn btn-outline">Clear All</button>
+          <button type="button" class="btn btn-outline btn-lock-admin">Lock Admin</button>
+        </div>
+      </div>
+
+      <div id="adminContentWindow">
+        <div id="referenceWorkspace">
+        <div id="referenceTools">
+          <div class="setup-toolbar">
+            <div class="quota-pills">
+              <span class="quota-pill" id="pillUploaded">Images: 0 / 30</span>
+              <span class="quota-pill" id="pillOkCount">OK: 0 / 15</span>
+              <span class="quota-pill" id="pillNgCount">NG: 0 / 15</span>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <label class="btn btn-outline" style="cursor:pointer; margin:0;">
+                Bulk Upload Images (up to 30)
+                <input type="file" id="bulkImageInput" accept="image/*" multiple style="display:none;" />
+              </label>
+              <button type="button" id="btnSaveMasterConfig" class="btn btn-success" disabled>
+                Save Master Configuration
+              </button>
+            </div>
+          </div>
+          <div id="setupFeedbackAlert" class="alert alert-success" style="display:none;"></div>
+        </div>
+        <div class="sample-setup-grid" id="sampleSetupGrid"></div>
+        </div>
+
+          <div id="adminCredUpdatePanel" class="alert alert-info" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong>Update Admin Login Credentials</strong>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-outline btn-lock-admin">Lock Admin</button>
+                <button type="button" id="btnCloseCredPanel" class="btn btn-outline" style="padding:3px 10px; font-size:0.78rem;">Close</button>
+              </div>
+            </div>
+            <form id="adminUpdateCredsForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; align-items:end;">
+              <div>
+                <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">Current Password *</label>
+                <input type="password" id="updCurrPass" class="form-control" style="padding:7px 10px;" required />
+              </div>
+              <div>
+                <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">New Admin Username *</label>
+                <input type="text" id="updNewUser" class="form-control" style="padding:7px 10px;" required />
+              </div>
+              <div>
+                <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">New Password *</label>
+                <input type="password" id="updNewPass" class="form-control" style="padding:7px 10px;" minlength="8" required />
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary" style="width:100%; padding:8px 12px;">Update Credentials</button>
+              </div>
+            </form>
+            <div id="updCredFeedback" style="margin-top:8px; font-size:0.84rem; font-weight:600;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 8: ADMIN REPORTS DASHBOARD ==================== -->
+  <section id="view-admin-reports" class="view-section">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Admin: Operator GRR Assessment Reports Dashboard</h2>
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">
+            Historical operator qualification records, trial scores, and downloadable evaluation reports.
+          </p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnExportAllCSV" class="btn btn-outline">Export All Records (CSV)</button>
+          <button type="button" id="btnClearHistory" class="btn btn-danger">Clear History</button>
+          <button type="button" class="btn btn-outline btn-lock-admin">Lock Admin</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+        <input type="text" id="reportSearchInput" class="form-control" style="max-width:320px;" placeholder="Search by Employee Name or ID..." />
+        <select id="reportStatusFilter" class="form-control" style="max-width:200px;">
+          <option value="ALL">All Results (PASS &amp; FAIL)</option>
+          <option value="PASS">PASS Only (&ge; 80%)</option>
+          <option value="FAIL">FAIL Only (&lt; 80%)</option>
+        </select>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Date &amp; Time</th>
+              <th>Employee Name</th>
+              <th>Employee ID</th>
+              <th>Trial 1</th>
+              <th>Trial 2</th>
+              <th>Overall Accuracy</th>
+              <th>Avg. Time</th>
+              <th>Result</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminReportsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="app.js?v=20261127-4"></script>
+</body>
+</html>
