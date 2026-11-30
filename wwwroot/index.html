@@ -337,28 +337,28 @@
         <span class="badge badge-neutral">Restricted Area</span>
       </div>
 
-      <!-- First-Time Admin Credential Setup Form -->
+      <!-- Per-tab admin account creation or existing-account sign-in -->
       <div id="adminFirstSetupBox" style="display:none;">
         <div class="alert alert-info">
-          <strong>First-Time Admin Credential Setup:</strong> No Admin credentials exist yet. Create an Admin Username and Password to protect <em>Reference Setup</em> and <em>Reports Dashboard</em>.
+          <strong>Create or continue:</strong> A new username creates an admin account. If the username already exists, entering its matching password opens that same account.
         </div>
         <form id="adminInitialSetupForm">
           <div class="form-group">
-            <label for="initAdminUser">Create Admin Username *</label>
-            <input type="text" id="initAdminUser" class="form-control" placeholder="e.g., admin" required autocomplete="off" />
+            <label for="initAdminUser">Admin Username *</label>
+            <input type="text" id="initAdminUser" class="form-control" placeholder="Choose or enter a username" required autocomplete="username" />
           </div>
           <div class="form-group">
-            <label for="initAdminPass">Create Admin Password *</label>
-            <input type="password" id="initAdminPass" class="form-control" placeholder="Minimum 8 characters" minlength="8" required />
+            <label for="initAdminPass">Admin Password *</label>
+            <input type="password" id="initAdminPass" class="form-control" placeholder="Minimum 8 characters" minlength="8" required autocomplete="new-password" />
           </div>
           <div class="form-group">
-            <label for="initAdminPassConfirm">Confirm Admin Password *</label>
-            <input type="password" id="initAdminPassConfirm" class="form-control" placeholder="Re-enter password" minlength="8" required />
+            <label for="initAdminPassConfirm">Confirm Password *</label>
+            <input type="password" id="initAdminPassConfirm" class="form-control" placeholder="Re-enter password" minlength="8" required autocomplete="new-password" />
           </div>
           <div id="initAdminError" class="alert alert-danger" style="display:none;"></div>
           <div style="display:flex; gap:10px;">
             <button type="button" class="btn btn-outline btn-back-operator">&larr; Back</button>
-            <button type="submit" class="btn btn-primary" style="flex:1;">Save Admin Credentials &amp; Continue</button>
+            <button type="submit" class="btn btn-primary" style="flex:1;">Create / Continue &amp; Open</button>
           </div>
         </form>
       </div>
@@ -368,11 +368,11 @@
         <form id="adminLoginForm">
           <div class="form-group">
             <label for="loginAdminUser">Admin Username *</label>
-            <input type="text" id="loginAdminUser" class="form-control" placeholder="Enter Admin Username" required autocomplete="off" />
+            <input type="text" id="loginAdminUser" class="form-control" placeholder="Enter Admin Username" required autocomplete="username" />
           </div>
           <div class="form-group">
             <label for="loginAdminPass">Admin Password *</label>
-            <input type="password" id="loginAdminPass" class="form-control" placeholder="Enter Admin Password" required />
+            <input type="password" id="loginAdminPass" class="form-control" placeholder="Enter Admin Password" required autocomplete="current-password" />
           </div>
           <div id="loginAdminError" class="alert alert-danger" style="display:none;"></div>
           <div style="display:flex; gap:10px;">
@@ -506,6 +506,6 @@
   </section>
 </main>
 
-<script src="app.js?v=20261127-4"></script>
+<script src="app.js?v=20261130-5"></script>
 </body>
 </html>

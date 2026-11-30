@@ -18,20 +18,66 @@
       MASTER_BANK: 'grr_v1_master_reference_bank',
       REPORTS: 'grr_v1_assessment_reports',
       ACTIVE_SESSION: 'grr_v1_active_operator_session',
-      ADMIN_CREDS: 'grr_v1_admin_credentials'
+      ADMIN_CREDS: 'grr_v1_admin_credentials',
+      ADMIN_SESSION: 'grr_v2_admin_tab_session',
+      ADMIN_SETUP_COMPLETED: 'grr_v2_admin_setup_completed',
+      TAB_ID: 'grr_v2_tab_id'
     }
   };
 
   /**
    * Encapsulated Master Reference Vault (Answer Key Isolation)
    */
-  let samples = [], reports = [], adminExists = false, adminUser = '';
+  let samples = [], reports = [], adminUser = '';
+  let tabIsolationChannel = null;
+  async function isolateClonedTabState() {
+    if (typeof BroadcastChannel === 'undefined') return;
+
+    let tabId = sessionStorage.getItem(CONFIG.STORAGE_KEYS.TAB_ID);
+    if (!tabId) {
+      tabId = createTabId();
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.TAB_ID, tabId);
+    }
+
+    let checking = true;
+    let duplicate = false;
+    tabIsolationChannel = new BroadcastChannel('grr-tab-isolation');
+    const channel = tabIsolationChannel;
+    channel.onmessage = ({ data }) => {
+      if (data?.type === 'probe' && data.id === tabId) {
+        channel.postMessage({ type: 'active', id: tabId });
+      } else if (data?.type === 'active' && data.id === tabId && checking) {
+        duplicate = true;
+      }
+    };
+    channel.postMessage({ type: 'probe', id: tabId });
+    await new Promise(resolve => setTimeout(resolve, 200));
+    checking = false;
+
+    if (duplicate) {
+      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
+      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SETUP_COMPLETED);
+      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION);
+      tabId = createTabId();
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.TAB_ID, tabId);
+    }
+  }
+
+  function createTabId() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
   async function api(path, method='GET', body) {
-    const response = await fetch('/api/'+path, {method, headers: {'Content-Type':'application/json'}, ...(body === undefined ? {} : {body:JSON.stringify(body)})});
+    const headers = {'Content-Type':'application/json'};
+    const adminSession = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
+    if (adminSession) headers['X-Admin-Session'] = adminSession;
+    const response = await fetch('/api/'+path, {method, headers, ...(body === undefined ? {} : {body:JSON.stringify(body)})});
     if (!response.ok) throw new Error('Server request failed: '+response.status);
     const text = await response.text(); return text ? JSON.parse(text) : null;
   }
-  async function refresh() { const status=await api('status'); adminExists=status.adminExists; samples=await api('samples'); }
+  async function refresh() { await api('status'); samples=await api('samples'); }
   async function adminRefresh() { reports=await api('admin/reports'); }
   const ReferenceVault = {
     isConfigured:()=>samples.length===30,
@@ -104,7 +150,10 @@
   }
 
   async function endAdminSession() {
-    await api('admin/logout', 'POST');
+    if (sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION)) {
+      await api('admin/logout', 'POST');
+      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
+    }
     isAdminAuthenticated = false;
     adminUser = '';
     reports = [];
@@ -144,10 +193,9 @@
   }
 
   /* ==================== ADMIN CREDENTIALS & AUTHENTICATION ==================== */
-  function getStoredAdminCredentials(){return adminExists ? {username:adminUser} : null;}
+  function getStoredAdminCredentials(){return adminUser ? {username:adminUser} : null;}
 
   function openAdminAuthGate() {
-    const creds = getStoredAdminCredentials();
     const setupBox = document.getElementById('adminFirstSetupBox');
     const loginBox = document.getElementById('adminLoginBox');
     const titleEl = document.getElementById('adminAuthTitle');
@@ -155,12 +203,13 @@
     document.getElementById('initAdminError').style.display = 'none';
     document.getElementById('loginAdminError').style.display = 'none';
 
-    if (!creds) {
-      titleEl.textContent = 'Admin Credential Setup';
+    const setupCompleted = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SETUP_COMPLETED) === 'true';
+    if (!setupCompleted) {
+      titleEl.textContent = 'Create Admin Account';
       setupBox.style.display = 'block';
       loginBox.style.display = 'none';
     } else {
-      titleEl.textContent = 'Admin Authentication Required';
+      titleEl.textContent = 'Admin Login';
       setupBox.style.display = 'none';
       loginBox.style.display = 'block';
       document.getElementById('loginAdminUser').value = '';
@@ -179,12 +228,15 @@
         throw new Error('Use matching passwords of at least 8 characters');
       }
       const session = await api('admin/setup', 'POST', { username, password });
-      adminExists = true;
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SETUP_COMPLETED, 'true');
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION, session.token);
       adminUser = session.username;
       isAdminAuthenticated = true;
       await openAuthenticatedAdminPage(pendingAdminTarget);
     } catch (e) {
-      err.textContent = e.message;
+      err.textContent = e.message.includes('401')
+        ? 'Username already exists, or password is incorrect. Check the credentials or choose a new username.'
+        : e.message;
       err.style.display = 'block';
     }
   }
@@ -195,6 +247,8 @@
     const password = document.getElementById('loginAdminPass').value;
     try {
       const session = await api('admin/login', 'POST', { username, password });
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SETUP_COMPLETED, 'true');
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION, session.token);
       adminUser = session.username;
       isAdminAuthenticated = true;
       await openAuthenticatedAdminPage(pendingAdminTarget);
@@ -207,6 +261,7 @@
 
   async function lockAdminSession() {
     try { await api('admin/logout', 'POST'); } catch (e) { alert(e.message); return; }
+    sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
     isAdminAuthenticated = false;
     reports = [];
     adminDraftSlots = createEmptyAdminDraftSlots();
@@ -262,18 +317,18 @@
   /* ==================== SESSION PERSISTENCE & RECOVERY ==================== */
   function saveActiveSessionState() {
     if (activeSession) {
-      localStorage.setItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(activeSession));
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(activeSession));
     }
   }
 
   function clearActiveSessionState() {
-    localStorage.removeItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION);
+    sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION);
   }
 
   function checkForInterruptedSession() {
     const banner = document.getElementById('resumeSessionBanner');
     try {
-      const raw = localStorage.getItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION);
+      const raw = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION);
       if (!raw) {
         banner.style.display = 'none';
         return;
@@ -293,7 +348,7 @@
 
   function resumeInterruptedSession() {
     try {
-      const raw = localStorage.getItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION);
+      const raw = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION);
       if (!raw) return;
       activeSession = JSON.parse(raw);
       setNavLocked(true);
@@ -1269,6 +1324,7 @@
   }
 
   window.addEventListener('DOMContentLoaded', async () => {
+    await isolateClonedTabState();
     bindAllEvents();
     try { await refresh(); } catch(e) { alert(e.message); }
     renderAdminSetupGrid();

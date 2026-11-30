@@ -1693,11 +1693,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\HP\\Downloads\\GRR-DotNet-MSSQL (4)\\GRR-DotNet-MSSQL\\GRR-DotNet-MSSQL\\GRR.csproj",
+      "projectUniqueName": "C:\\Users\\HP\\OneDrive\\Desktop\\GRR\\DigitalGRR\\GRR.csproj",
       "projectName": "GRR",
-      "projectPath": "C:\\Users\\HP\\Downloads\\GRR-DotNet-MSSQL (4)\\GRR-DotNet-MSSQL\\GRR-DotNet-MSSQL\\GRR.csproj",
+      "projectPath": "C:\\Users\\HP\\OneDrive\\Desktop\\GRR\\DigitalGRR\\GRR.csproj",
       "packagesPath": "C:\\Users\\HP\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\HP\\Downloads\\GRR-DotNet-MSSQL (4)\\GRR-DotNet-MSSQL\\GRR-DotNet-MSSQL\\obj\\",
+      "outputPath": "C:\\Users\\HP\\OneDrive\\Desktop\\GRR\\DigitalGRR\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

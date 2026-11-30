@@ -12,13 +12,14 @@ Open http://localhost:5000 in Chrome or Edge. Do not double-click index.html. Th
 
 ## API
 GET /api/status and /api/samples: readiness and images without answer keys.
-POST /api/admin/setup, /api/admin/login, /api/admin/logout: cookie authentication.
+POST /api/admin/setup: create an admin account, or sign into the existing account when the username and password match.
+POST /api/admin/login and /api/admin/logout: per-tab admin authentication.
 POST /api/admin/credentials: credential changes.
 GET and PUT /api/admin/bank: protected reference bank.
 POST /api/assessments: validates two sets of 30 responses and computes scores on the server.
 GET and DELETE /api/admin/reports: protected report history.
 
 ## Scope and limitations
-This is a development implementation, not a production-certified inspection system. Operator identity, timing and in-progress session state remain client-managed, as in the original UI. The backend validates and scores completed assessments but does not authenticate operators or enforce timers. Do not modify the reference bank during active assessments; scoring uses the current bank. For production add versioned banks, server-managed sessions, employee authentication, HTTPS, login rate limiting, audit logs, backups and deployment-specific configuration. First-admin setup is publicly accessible until initialized. SQL Server stores JSON records in dbo.GrrStore using parameterized queries. This preserves the existing storage design; it is not a normalized relational schema. SQL Server must be installed or reachable. The JavaScript passed node --check; .NET SDK was unavailable in the build environment so C# compilation and end-to-end tests must be performed locally.
+This is a development implementation, not a production-certified inspection system. Operator identity, timing and in-progress session state remain client-managed. The backend validates and scores completed assessments but does not authenticate operators or enforce timers. Do not modify the reference bank during active assessments; scoring uses the current bank. Admin authentication is isolated per browser tab using a token held in `sessionStorage`; admin tokens expire after eight hours. A new tab/device can show account creation independently, and matching credentials reuse the existing account ID. **Public admin account creation is enabled:** anyone who can reach the site can create an admin account and access admin functions. Restrict access at the network/deployment layer or disable public signup before exposing this application beyond a trusted environment. For production add versioned banks, server-managed assessment sessions, employee authentication, HTTPS, login rate limiting, audit logs, backups and deployment-specific configuration. SQL Server stores JSON records in dbo.GrrStore using parameterized queries. This preserves the existing storage design; it is not a normalized relational schema. SQL Server must be installed or reachable.
 
 The default TrustServerCertificate=True is for local development only; use a trusted server certificate and TrustServerCertificate=False in production.
