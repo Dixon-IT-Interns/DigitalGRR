@@ -165,6 +165,14 @@ main {
   background: var(--primary-hover);
 }
 
+#adminLoginForm button[type="submit"].btn-primary {
+  background: #000;
+}
+
+#adminLoginForm button[type="submit"].btn-primary:hover:not(:disabled) {
+  background: #222;
+}
+
 .btn-secondary {
   background: #e2e8f0;
   color: #1e293b;
