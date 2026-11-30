@@ -1,18 +1,21 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Encodings.Web;
+using Microsoft.Extensions.Options;
+using System.Data;
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 100_000_000);
-builder.Services.AddAuthentication("Cookies").AddCookie("Cookies", o => { o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Strict; o.Events.OnRedirectToLogin = c => { c.Response.StatusCode=401; return Task.CompletedTask; }; });
+var cs = builder.Configuration.GetConnectionString("GRR") ?? throw new InvalidOperationException("Configure ConnectionStrings:GRR before running.");
+builder.Services.AddSingleton(new AdminTabSessionStore(cs));
+builder.Services.AddAuthentication("TabSession").AddScheme<AuthenticationSchemeOptions, AdminTabAuthenticationHandler>("TabSession", _ => { });
 builder.Services.AddAuthorization();
 var app = builder.Build();
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-var cs = builder.Configuration.GetConnectionString("GRR") ?? throw new InvalidOperationException("Configure ConnectionStrings:GRR before running.");
 var gate = new object();
 string? Read(string key) { using var c=new SqlConnection(cs); c.Open(); using var q=c.CreateCommand(); q.CommandText="SELECT [Value] FROM dbo.GrrStore WHERE [Key]=@k"; q.Parameters.AddWithValue("@k",key); return q.ExecuteScalar() as string; }
 void Write(string key, object value) { using var c=new SqlConnection(cs); c.Open(); using var q=c.CreateCommand(); q.CommandText="SET XACT_ABORT ON; BEGIN TRANSACTION; UPDATE dbo.GrrStore WITH (UPDLOCK, SERIALIZABLE) SET [Value]=@v WHERE [Key]=@k; IF @@ROWCOUNT=0 INSERT INTO dbo.GrrStore ([Key],[Value]) VALUES (@k,@v); COMMIT TRANSACTION;"; q.Parameters.AddWithValue("@k",key); q.Parameters.AddWithValue("@v",JsonSerializer.Serialize(value,json)); q.ExecuteNonQuery(); }
@@ -38,45 +41,40 @@ bool ValidBank(Sample[]? samples) => samples is { Length: 30 } && !samples.Any(s
 Sample[] NormalizeBank(Sample[] samples) => samples.Select((s,i)=>s with {SampleId=i+1,Label=$"Sample #{i+1:00}"}).ToArray();
 using(var c=new SqlConnection(cs)){c.Open(); using var q=c.CreateCommand(); q.CommandText="IF OBJECT_ID(N'dbo.GrrStore', N'U') IS NULL THROW 50001, 'Run Database/Setup.sql first', 1;"; q.ExecuteNonQuery();}
 var hasher=new PasswordHasher<string>();
-async Task SignIn(HttpContext c,string user) => await c.SignInAsync("Cookies",new ClaimsPrincipal(new ClaimsIdentity(new[]{new Claim(ClaimTypes.Name,user)},"Cookies")));
 app.UseDefaultFiles(); app.UseStaticFiles(); app.UseAuthentication();
-app.Use(async (context,next)=>{
-    var path=context.Request.Path;
-    if(path.StartsWithSegments("/api/admin")&&!path.StartsWithSegments("/api/admin/login")&&!path.StartsWithSegments("/api/admin/setup")&&context.User.Identity?.IsAuthenticated==true)
-    {
-        var username=context.User.Identity.Name;
-        if(username is null||!ReadAdminAccounts().Any(a=>string.Equals(a.Username,username,StringComparison.Ordinal)))
-        {
-            await context.SignOutAsync("Cookies");
-            context.Response.StatusCode=401;
-            return;
-        }
-    }
-    await next();
-});
 app.UseAuthorization();
 app.MapGet("/api/status",()=>new { configured=Get<Sample[]>("MasterReferenceImages")?.Length==30, adminExists=ReadAdminAccounts().Count>0 });
-app.MapPost("/api/admin/setup",async (Credentials input,HttpContext c)=>{
+app.MapPost("/api/admin/setup",(Credentials input,AdminTabSessionStore sessions)=>{
     var username=input.Username?.Trim()??string.Empty;
-    lock(gate)
-    {
-        if(ReadAdminAccounts().Count>0)return Results.Conflict();
-        if(string.IsNullOrWhiteSpace(username)||username.Length>200||string.IsNullOrWhiteSpace(input.Password)||input.Password.Length<8)return Results.BadRequest("Username and a password of at least 8 characters are required");
-        var account=new AdminAccount(Guid.NewGuid().ToString("N"),username,hasher.HashPassword(username,input.Password));
-        Write("admin-users",new List<AdminAccount>{account});
-    }
-    await SignIn(c,username);
-    return Results.Ok(new {username});
-});
-app.MapPost("/api/admin/login",async (Credentials input,HttpContext c)=>{if(input.Password is null)return Results.Unauthorized();var account=ReadAdminAccounts().FirstOrDefault(a=>string.Equals(a.Username,input.Username,StringComparison.OrdinalIgnoreCase));if(account is null||hasher.VerifyHashedPassword(account.Username,account.PasswordHash,input.Password)==PasswordVerificationResult.Failed)return Results.Unauthorized();await SignIn(c,account.Username);return Results.Ok(new {username=account.Username});});
-app.MapPost("/api/admin/logout",async (HttpContext c)=>{await c.SignOutAsync("Cookies");return Results.Ok();});
-app.MapPost("/api/admin/credentials",async (Change input,HttpContext c)=>{
-    AdminAccount? updated=null;
-    var currentUsername=c.User.Identity?.Name;
+    if(string.IsNullOrWhiteSpace(username)||username.Length>200||string.IsNullOrWhiteSpace(input.Password)||input.Password.Length<8)return Results.BadRequest("Username and a password of at least 8 characters are required");
+    AdminAccount account;
     lock(gate)
     {
         var accounts=ReadAdminAccounts();
-        var index=accounts.FindIndex(a=>string.Equals(a.Username,currentUsername,StringComparison.Ordinal));
+        var existing=accounts.FirstOrDefault(a=>string.Equals(a.Username,username,StringComparison.OrdinalIgnoreCase));
+        if(existing is not null)
+        {
+            if(hasher.VerifyHashedPassword(existing.Username,existing.PasswordHash,input.Password)==PasswordVerificationResult.Failed)return Results.Unauthorized();
+            account=existing;
+        }
+        else
+        {
+            account=new AdminAccount(Guid.NewGuid().ToString("N"),username,hasher.HashPassword(username,input.Password));
+            accounts.Add(account);
+            Write("admin-users",accounts);
+        }
+    }
+    return Results.Ok(new {id=account.Id,username=account.Username,token=sessions.Create(account)});
+});
+app.MapPost("/api/admin/login",(Credentials input,AdminTabSessionStore sessions)=>{if(input.Password is null)return Results.Unauthorized();var account=ReadAdminAccounts().FirstOrDefault(a=>string.Equals(a.Username,input.Username,StringComparison.OrdinalIgnoreCase));if(account is null||hasher.VerifyHashedPassword(account.Username,account.PasswordHash,input.Password)==PasswordVerificationResult.Failed)return Results.Unauthorized();return Results.Ok(new {id=account.Id,username=account.Username,token=sessions.Create(account)});});
+app.MapPost("/api/admin/logout",(HttpContext c,AdminTabSessionStore sessions)=>{sessions.Revoke(c.Request.Headers["X-Admin-Session"].ToString());return Results.Ok();});
+app.MapPost("/api/admin/credentials",(Change input,HttpContext c)=>{
+    AdminAccount? updated=null;
+    var currentId=c.User.FindFirstValue(ClaimTypes.NameIdentifier);
+    lock(gate)
+    {
+        var accounts=ReadAdminAccounts();
+        var index=accounts.FindIndex(a=>a.Id==currentId);
         if(index<0||input.CurrentPassword is null||hasher.VerifyHashedPassword(accounts[index].Username,accounts[index].PasswordHash,input.CurrentPassword)==PasswordVerificationResult.Failed)return Results.Unauthorized();
         var username=input.Username?.Trim()??string.Empty;
         if(string.IsNullOrWhiteSpace(username)||username.Length>200||string.IsNullOrWhiteSpace(input.Password)||input.Password.Length<8)return Results.BadRequest("Username and a password of at least 8 characters are required");
@@ -85,10 +83,9 @@ app.MapPost("/api/admin/credentials",async (Change input,HttpContext c)=>{
         accounts[index]=updated;
         Write("admin-users",accounts);
     }
-    await SignIn(c,updated!.Username);
     return Results.Ok(new {username=updated.Username});
 }).RequireAuthorization();
-app.MapGet("/api/admin/users",(HttpContext c)=>ReadAdminAccounts().OrderBy(a=>a.Username,StringComparer.OrdinalIgnoreCase).Select(a=>new AdminUserView(a.Id,a.Username,string.Equals(a.Username,c.User.Identity?.Name,StringComparison.Ordinal))).ToArray()).RequireAuthorization();
+app.MapGet("/api/admin/users",(HttpContext c)=>ReadAdminAccounts().OrderBy(a=>a.Username,StringComparer.OrdinalIgnoreCase).Select(a=>new AdminUserView(a.Id,a.Username,string.Equals(a.Id,c.User.FindFirstValue(ClaimTypes.NameIdentifier),StringComparison.Ordinal))).ToArray()).RequireAuthorization();
 app.MapPost("/api/admin/users",(AdminUserCreateInput input)=>{
     var username=input.Username?.Trim()??string.Empty;
     if(string.IsNullOrWhiteSpace(username)||username.Length>200||string.IsNullOrWhiteSpace(input.Password)||input.Password.Length<8)return Results.BadRequest("Username and a password of at least 8 characters are required");
@@ -101,7 +98,7 @@ app.MapPost("/api/admin/users",(AdminUserCreateInput input)=>{
     }
     return Results.Ok();
 }).RequireAuthorization();
-app.MapPut("/api/admin/users/{id}",async (string id,AdminUserUpdateInput input,HttpContext c)=>{
+app.MapPut("/api/admin/users/{id}",(string id,AdminUserUpdateInput input,HttpContext c)=>{
     var username=input.Username?.Trim()??string.Empty;
     if(string.IsNullOrWhiteSpace(username)||username.Length>200)return Results.BadRequest("A valid username is required");
     AdminAccount? updated=null;
@@ -113,15 +110,14 @@ app.MapPut("/api/admin/users/{id}",async (string id,AdminUserUpdateInput input,H
         if(index<0)return Results.NotFound();
         if(accounts.Any(a=>a.Id!=id&&string.Equals(a.Username,username,StringComparison.OrdinalIgnoreCase)))return Results.Conflict("An admin with this username already exists");
         if(!string.IsNullOrEmpty(input.Password)&&input.Password.Length<8)return Results.BadRequest("Passwords must contain at least 8 characters");
-        wasCurrent=string.Equals(accounts[index].Username,c.User.Identity?.Name,StringComparison.Ordinal);
+        wasCurrent=string.Equals(accounts[index].Id,c.User.FindFirstValue(ClaimTypes.NameIdentifier),StringComparison.Ordinal);
         updated=accounts[index] with {Username=username,PasswordHash=string.IsNullOrEmpty(input.Password)?accounts[index].PasswordHash:hasher.HashPassword(username,input.Password)};
         accounts[index]=updated;
         Write("admin-users",accounts);
     }
-    if(wasCurrent)await SignIn(c,updated!.Username);
     return Results.Ok(new AdminUserView(updated!.Id,updated.Username,wasCurrent));
 }).RequireAuthorization();
-app.MapDelete("/api/admin/users/{id}",(string id,HttpContext c)=>{lock(gate){var accounts=ReadAdminAccounts();var index=accounts.FindIndex(a=>a.Id==id);if(index<0)return Results.NotFound();if(accounts.Count<=1)return Results.Conflict("At least one admin account must remain");if(string.Equals(accounts[index].Username,c.User.Identity?.Name,StringComparison.Ordinal))return Results.Conflict("You cannot delete the currently signed-in admin");accounts.RemoveAt(index);Write("admin-users",accounts);}return Results.Ok();}).RequireAuthorization();
+app.MapDelete("/api/admin/users/{id}",(string id,HttpContext c)=>{lock(gate){var accounts=ReadAdminAccounts();var index=accounts.FindIndex(a=>a.Id==id);if(index<0)return Results.NotFound();if(accounts.Count<=1)return Results.Conflict("At least one admin account must remain");if(string.Equals(accounts[index].Id,c.User.FindFirstValue(ClaimTypes.NameIdentifier),StringComparison.Ordinal))return Results.Conflict("You cannot delete the currently signed-in admin");accounts.RemoveAt(index);Write("admin-users",accounts);}return Results.Ok();}).RequireAuthorization();
 app.MapGet("/api/admin/bank",()=>Get<Sample[]>("MasterReferenceImages")??Array.Empty<Sample>()).RequireAuthorization();
 app.MapPut("/api/admin/bank",(Sample[] samples)=>{if(!ValidBank(samples))return Results.BadRequest("30 images, 15 OK and 15 NG required");lock(gate)Write("MasterReferenceImages",NormalizeBank(samples));return Results.Ok();}).RequireAuthorization();
 app.MapGet("/api/admin/projects",()=>ReadProjects()).RequireAuthorization();
@@ -149,3 +145,79 @@ record Response(int SampleId,string Answer,string NgDescription,double TimeTaken
 record Assessment(string SessionId,string OperatorName,string OperatorId,Response[] Trial1Responses,Response[] Trial2Responses);
 record Detail(int SampleId,string SampleLabel,string Expected,string RefNgDesc,string Answer,string OpNgDesc,string Status,double TimeTakenSec);
 record Trial(int Correct,int Wrong,int Unanswered,double Accuracy,double AvgTime,double TotalTime,Detail[] Details);
+record AdminTabSession(string AdminId,DateTimeOffset ExpiresAt);
+
+sealed class AdminTabSessionStore(string connectionString)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public string Create(AdminAccount account)
+    {
+        var token=Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+','-').Replace('/','_');
+        Write(TokenKey(token),new AdminTabSession(account.Id,DateTimeOffset.UtcNow.AddHours(8)));
+        return token;
+    }
+
+    public AdminAccount? Authenticate(string token)
+    {
+        var session=Read<AdminTabSession>(TokenKey(token));
+        if(session is null)return null;
+        if(session.ExpiresAt<=DateTimeOffset.UtcNow){Revoke(token);return null;}
+        var accounts=Read<List<AdminAccount>>("admin-users");
+        return accounts?.FirstOrDefault(account=>account.Id==session.AdminId);
+    }
+
+    public void Revoke(string token)
+    {
+        if(string.IsNullOrWhiteSpace(token))return;
+        using var connection=new SqlConnection(connectionString);
+        connection.Open();
+        using var command=connection.CreateCommand();
+        command.CommandText="DELETE FROM dbo.GrrStore WHERE [Key]=@key";
+        command.Parameters.Add("@key",SqlDbType.NVarChar,200).Value=TokenKey(token);
+        command.ExecuteNonQuery();
+    }
+
+    private T? Read<T>(string key)
+    {
+        using var connection=new SqlConnection(connectionString);
+        connection.Open();
+        using var command=connection.CreateCommand();
+        command.CommandText="SELECT [Value] FROM dbo.GrrStore WHERE [Key]=@key";
+        command.Parameters.Add("@key",SqlDbType.NVarChar,200).Value=key;
+        var value=command.ExecuteScalar() as string;
+        return value is null?default:JsonSerializer.Deserialize<T>(value,Json);
+    }
+
+    private void Write(string key,object value)
+    {
+        using var connection=new SqlConnection(connectionString);
+        connection.Open();
+        using var command=connection.CreateCommand();
+        command.CommandText="SET XACT_ABORT ON; BEGIN TRANSACTION; UPDATE dbo.GrrStore WITH (UPDLOCK, SERIALIZABLE) SET [Value]=@value WHERE [Key]=@key; IF @@ROWCOUNT=0 INSERT INTO dbo.GrrStore ([Key],[Value]) VALUES (@key,@value); COMMIT TRANSACTION;";
+        command.Parameters.Add("@key",SqlDbType.NVarChar,200).Value=key;
+        command.Parameters.Add("@value",SqlDbType.NVarChar,-1).Value=JsonSerializer.Serialize(value,Json);
+        command.ExecuteNonQuery();
+    }
+
+    private static string TokenKey(string token)=>"admin-session:"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+}
+
+sealed class AdminTabAuthenticationHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> options,
+    ILoggerFactory logger,
+    UrlEncoder encoder,
+    AdminTabSessionStore sessions)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options,logger,encoder)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        var token=Request.Headers["X-Admin-Session"].ToString();
+        if(string.IsNullOrWhiteSpace(token))return Task.FromResult(AuthenticateResult.NoResult());
+        var account=sessions.Authenticate(token);
+        if(account is null)return Task.FromResult(AuthenticateResult.Fail("Invalid or expired admin session"));
+        var claims=new[]{new Claim(ClaimTypes.NameIdentifier,account.Id),new Claim(ClaimTypes.Name,account.Username)};
+        var ticket=new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(claims,Scheme.Name)),Scheme.Name);
+        return Task.FromResult(AuthenticateResult.Success(ticket));
+    }
+}
