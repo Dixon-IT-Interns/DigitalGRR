@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Padget Electronics - Digital GRR – Visual Inspection System</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261201-9" />
 </head>
 <body>
 
@@ -13,6 +13,7 @@
     <h1>Padget Electronics - Digital GRR – Visual Inspection System</h1>
   </div>
   <nav class="top-nav" id="topNav">
+    <button type="button" id="nav-superadmin" class="nav-btn" data-view="superadmin">SuperAdmin</button>
     <button type="button" id="nav-operator" class="nav-btn active" data-view="operator">Operator Assessment</button>
     <button type="button" id="nav-admin-setup" class="nav-btn" data-view="admin-setup">Admin: Reference Setup</button>
     <button type="button" id="nav-admin-reports" class="nav-btn" data-view="admin-reports">Admin: Reports Dashboard</button>
@@ -20,6 +21,125 @@
 </header>
 
 <main>
+  <section id="view-superadmin" class="view-section">
+    <div id="superAdminLoginPanel" class="card login-box">
+      <div class="card-header">
+        <h2>SuperAdmin Sign In</h2>
+      </div>
+      <form id="superAdminLoginForm">
+        <div class="form-group">
+          <label for="superAdminLoginUsername">Username</label>
+          <input type="text" id="superAdminLoginUsername" class="form-control" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label for="superAdminLoginPassword">Password</label>
+          <input type="password" id="superAdminLoginPassword" class="form-control" autocomplete="current-password" required />
+        </div>
+        <div id="superAdminLoginFeedback" class="alert alert-danger" style="display:none;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+      </form>
+    </div>
+
+    <div id="superAdminWorkspace" class="card" style="display:none;">
+      <div class="card-header">
+        <div>
+          <h2>Admin Management</h2>
+        </div>
+        <button type="button" id="btnSuperAdminSignOut" class="btn btn-outline">Sign Out</button>
+      </div>
+
+      <div class="superadmin-panel-tabs" role="tablist" aria-label="SuperAdmin sections">
+        <button type="button" id="btnSuperAdminManage" class="btn btn-outline active" data-superadmin-panel="manage" role="tab" aria-selected="true">Manage Admins</button>
+        <button type="button" id="btnSuperAdminReports" class="btn btn-outline" data-superadmin-panel="reports" role="tab" aria-selected="false">Reports</button>
+        <button type="button" id="btnSuperAdminCredentials" class="btn btn-outline" data-superadmin-panel="credentials" role="tab" aria-selected="false">SuperAdmin Credentials</button>
+      </div>
+
+      <section id="superAdminManagePanel" class="superadmin-section" role="tabpanel">
+        <div class="card-header">
+          <div>
+            <h3>Manage Admin Accounts</h3>
+            <p class="superadmin-section-description">Create accounts, update credentials, or remove access.</p>
+          </div>
+          <button type="button" id="btnToggleSuperAdminCreate" class="btn btn-primary" aria-expanded="false" aria-controls="superAdminCreateForm">Create Admin</button>
+        </div>
+        <form id="superAdminCreateForm" class="superadmin-create-form superadmin-create-panel" style="display:none;">
+          <div>
+            <label for="superAdminNewAdminUsername">Username</label>
+            <input type="text" id="superAdminNewAdminUsername" class="form-control" maxlength="200" required />
+          </div>
+          <div>
+            <label for="superAdminNewAdminPassword">Initial password</label>
+            <input type="password" id="superAdminNewAdminPassword" class="form-control" minlength="8" required autocomplete="new-password" />
+          </div>
+          <button type="submit" class="btn btn-success">Create Admin</button>
+        </form>
+        <div id="superAdminAdminFeedback" class="alert" style="display:none;"></div>
+        <h4 class="superadmin-list-heading">Created Admins</h4>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Admin Account</th><th>Actions</th></tr></thead>
+            <tbody id="superAdminAdminTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="superAdminReportsPanel" class="superadmin-section" role="tabpanel" style="display:none;">
+        <div class="card-header">
+          <h3>All Admin Reports</h3>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span id="superAdminReportCount" class="superadmin-report-count"></span>
+            <button type="button" id="btnExportSuperAdminReports" class="btn btn-outline">Export All Reports (CSV)</button>
+          </div>
+        </div>
+        <div class="superadmin-report-filters">
+          <input type="search" id="superAdminReportSearch" class="form-control" placeholder="Search reports..." aria-label="Search reports" />
+          <select id="superAdminReportAdminFilter" class="form-control" aria-label="Filter reports by admin">
+            <option value="ALL">All Admins</option>
+          </select>
+          <select id="superAdminReportResultFilter" class="form-control" aria-label="Filter reports by result">
+            <option value="ALL">All Results</option>
+            <option value="PASS">PASS</option>
+            <option value="FAIL">FAIL</option>
+          </select>
+          <select id="superAdminReportSort" class="form-control" aria-label="Sort reports">
+            <option value="date-desc">Newest first</option>
+            <option value="date-asc">Oldest first</option>
+            <option value="accuracy-desc">Highest accuracy</option>
+            <option value="accuracy-asc">Lowest accuracy</option>
+          </select>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr><th>Date &amp; Time</th><th>Admin</th><th>Employee</th><th>Employee ID</th><th>Category</th><th>Conducted By</th><th>Trial 1</th><th>Trial 2</th><th>Overall</th><th>Result</th><th>Action</th></tr>
+            </thead>
+            <tbody id="superAdminReportTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="superAdminCredentialsPanel" class="superadmin-section" role="tabpanel" style="display:none;">
+        <div class="card-header"><h3>Change SuperAdmin Credentials</h3></div>
+        <form id="superAdminCredentialsForm" class="superadmin-create-form">
+          <div>
+            <label for="superAdminCurrentPassword">Current password</label>
+            <input type="password" id="superAdminCurrentPassword" class="form-control" required autocomplete="current-password" />
+          </div>
+          <div>
+            <label for="superAdminUpdatedUsername">New username</label>
+            <input type="text" id="superAdminUpdatedUsername" class="form-control" maxlength="200" required autocomplete="username" />
+          </div>
+          <div>
+            <label for="superAdminUpdatedPassword">New password</label>
+            <input type="password" id="superAdminUpdatedPassword" class="form-control" minlength="8" required autocomplete="new-password" />
+          </div>
+          <button type="submit" class="btn btn-primary">Update Credentials</button>
+        </form>
+        <div id="superAdminCredentialsFeedback" class="alert" style="display:none;"></div>
+      </section>
+    </div>
+  </section>
+
   <!-- ==================== VIEW 1: OPERATOR LOGIN ==================== -->
   <section id="view-login" class="view-section active">
     <div class="card login-box">
@@ -38,6 +158,9 @@
 
       <div id="loginSystemWarning" class="alert alert-danger" style="display:none;">
         <strong>System Not Configured:</strong> The Master Reference Set (15 OK + 15 NG images) has not been configured by the Admin yet. Please configure it under <em>Admin: Reference Setup</em> before starting an operator test.
+      </div>
+      <div id="activeAssessmentCategory" class="alert alert-info" style="display:none;">
+        <strong>Assessment Category:</strong> <span id="activeAssessmentCategoryName"></span>
       </div>
 
       <form id="operatorLoginForm">
@@ -82,7 +205,7 @@
         </li>
         <li>
           <span class="step-num">3</span>
-          <div><strong>Single-Decision Lock &amp; Optional NG Remark:</strong> Clicking <strong>OK</strong> submits immediately. Clicking <strong>NG</strong> lets you optionally enter a brief defect description (not mandatory) before submitting. You cannot return to previous samples.</div>
+          <div><strong>Single-Decision Lock &amp; Optional NG Issue Type:</strong> Clicking <strong>OK</strong> submits immediately. Clicking <strong>NG</strong> lets you optionally select an issue type before submitting. You cannot return to previous samples.</div>
         </li>
         <li>
           <span class="step-num">4</span>
@@ -151,13 +274,15 @@
         </button>
       </div>
 
-      <!-- Optional NG Defect Description Input -->
+      <!-- Optional NG Issue Type Selection -->
       <div id="ngRemarkDrawer" class="ng-remark-drawer" style="display:none;">
-        <label for="operatorNgDescInput">NG Selected — Defect Description (Optional / Not Mandatory):</label>
-        <input type="text" id="operatorNgDescInput" class="form-control" maxlength="120" placeholder="Optional: Describe defect observed (e.g., Solder bridge, Scratch, Missing pin)..." />
+        <label for="operatorNgIssueType">NG Selected — Select Issue Type (Optional):</label>
+        <select id="operatorNgIssueType" class="form-control" aria-label="NG issue type">
+          <option value="">Choose an issue from the list...</option>
+        </select>
         <div class="ng-remark-actions">
           <button type="button" id="btnConfirmNg" class="btn btn-danger">Submit NG Decision &rarr;</button>
-          <button type="button" id="btnSkipNgDesc" class="btn btn-secondary">Skip Description &amp; Submit NG</button>
+          <button type="button" id="btnSkipNgIssueType" class="btn btn-secondary">Skip Issue Type &amp; Submit NG</button>
           <button type="button" id="btnCancelNg" class="btn btn-outline">Change Choice</button>
         </div>
       </div>
@@ -174,11 +299,28 @@
         Next, you will complete <strong>Trial 2</strong> using the same 30 samples presented in a newly randomized order.
       </p>
       <div class="alert alert-info" style="text-align:left;">
-        <strong>Reminder:</strong> The 30-second countdown per image remains active in Trial 2. Click <strong>OK</strong> to submit immediately or <strong>NG</strong> to optionally note a defect description.
+        <strong>Reminder:</strong> The 30-second countdown per image remains active in Trial 2. Click <strong>OK</strong> to submit immediately or <strong>NG</strong> to optionally select an issue type.
       </div>
       <button type="button" id="btnStartTrial2" class="btn btn-primary" style="padding:12px 28px; font-size:1rem;">
         Start Trial 2 Now &rarr;
       </button>
+    </div>
+  </section>
+
+  <section id="view-conducted-by" class="view-section">
+    <div class="card login-box" style="max-width:640px; margin:20px auto;">
+      <div class="card-header">
+        <h2>Assessment Completed</h2>
+      </div>
+      <form id="conductedByForm">
+        <div class="form-group">
+          <label for="conductedByName">Conducted By *</label>
+          <input type="text" id="conductedByName" class="form-control" maxlength="200" required autocomplete="name" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:12px;">
+          Continue to Result &rarr;
+        </button>
+      </form>
     </div>
   </section>
 
@@ -204,6 +346,8 @@
         </div>
         <div class="verdict-badge-lg" id="repVerdictBadge">Result: PASS</div>
       </div>
+      <p id="resultConductedBy" style="display:none; margin:12px 0; font-weight:600;"></p>
+      <p id="resultCategoryName" style="display:none; margin:12px 0; font-weight:600;"></p>
 
       <div id="reportAdminDetails">
       <!-- Section 1: Operator & Session Metadata -->
@@ -222,6 +366,16 @@
               <td id="repDateTime">-</td>
               <th>Passing Criterion</th>
               <td>&ge; 80.0% Overall (&ge; 48 / 60 Correct)</td>
+            </tr>
+            <tr>
+              <th>Conducted By</th>
+              <td id="repConductedBy">-</td>
+              <th>Category</th>
+              <td id="repCategoryName">-</td>
+            </tr>
+            <tr id="superAdminReportOwnerRow" style="display:none;">
+              <th>Admin Account</th>
+              <td id="repAdminUsername" colspan="3">-</td>
             </tr>
           </tbody>
         </table>
@@ -306,18 +460,18 @@
         </label>
       </div>
       <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">
-        Note: Evaluation status (CORRECT / WRONG) is determined strictly by the <strong>OK / NG</strong> classification match. NG defect descriptions are displayed for reference only.
+        Note: Evaluation status (CORRECT / WRONG) is determined strictly by the <strong>OK / NG</strong> classification match. Reference defect descriptions and selected issue types are displayed for reference only.
       </p>
       <div class="table-responsive">
         <table>
           <thead>
             <tr>
               <th>Sample #</th>
-              <th>Ref. Standard &amp; NG Desc.</th>
-              <th>Trial 1 Answer &amp; NG Desc.</th>
+              <th>Ref. Standard &amp; Reference Defect</th>
+              <th>Trial 1 Answer &amp; Issue Type</th>
               <th>Trial 1 Result</th>
               <th>Trial 1 Time</th>
-              <th>Trial 2 Answer &amp; NG Desc.</th>
+              <th>Trial 2 Answer &amp; Issue Type</th>
               <th>Trial 2 Result</th>
               <th>Trial 2 Time</th>
             </tr>
@@ -329,41 +483,13 @@
     </div>
   </section>
 
-  <!-- ==================== VIEW 6: ADMIN CREDENTIAL SETUP & LOGIN GATE ==================== -->
+  <!-- ==================== VIEW 6: ADMIN LOGIN GATE ==================== -->
   <section id="view-admin-auth" class="view-section">
     <div class="card login-box">
       <div class="card-header">
-        <h2 id="adminAuthTitle">Admin Authentication Required</h2>
+        <h2>Admin Login</h2>
         <span class="badge badge-neutral">Restricted Area</span>
       </div>
-
-      <!-- Per-tab admin account creation or existing-account sign-in -->
-      <div id="adminFirstSetupBox" style="display:none;">
-        <div class="alert alert-info">
-          <strong>Create or continue:</strong> A new username creates an admin account. If the username already exists, entering its matching password opens that same account.
-        </div>
-        <form id="adminInitialSetupForm">
-          <div class="form-group">
-            <label for="initAdminUser">Admin Username *</label>
-            <input type="text" id="initAdminUser" class="form-control" placeholder="Choose or enter a username" required autocomplete="username" />
-          </div>
-          <div class="form-group">
-            <label for="initAdminPass">Admin Password *</label>
-            <input type="password" id="initAdminPass" class="form-control" placeholder="Minimum 8 characters" minlength="8" required autocomplete="new-password" />
-          </div>
-          <div class="form-group">
-            <label for="initAdminPassConfirm">Confirm Password *</label>
-            <input type="password" id="initAdminPassConfirm" class="form-control" placeholder="Re-enter password" minlength="8" required autocomplete="new-password" />
-          </div>
-          <div id="initAdminError" class="alert alert-danger" style="display:none;"></div>
-          <div style="display:flex; gap:10px;">
-            <button type="button" class="btn btn-outline btn-back-operator">&larr; Back</button>
-            <button type="submit" class="btn btn-primary" style="flex:1;">Create / Continue &amp; Open</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Existing Admin Login Form -->
       <div id="adminLoginBox" style="display:none;">
         <form id="adminLoginForm">
           <div class="form-group">
@@ -391,11 +517,13 @@
         <div>
           <h2>Admin: Master Reference Sample Configuration (30 Images)</h2>
           <p style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">
-            Upload exactly 30 inspection images and assign <strong>15 OK</strong> and <strong>15 NG</strong> master labels. Optional defect descriptions may be added for NG items.
+            Create categories, then configure each with exactly 30 images: <strong>15 OK</strong> and <strong>15 NG</strong>. Lock Admin to assess the selected category.
           </p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" id="btnToggleCredPanel" class="btn btn-outline">Admin Credentials</button>
+          <button type="button" id="btnToggleCategoryPanel" class="btn btn-outline">Add Category</button>
+          <button type="button" id="btnToggleNgIssuesPanel" class="btn btn-outline">NG Issues</button>
           <button type="button" id="btnLoadDemoData" class="btn btn-outline">Load 30 Images</button>
           <button type="button" id="btnClearAdminDraft" class="btn btn-outline">Clear All</button>
           <button type="button" class="btn btn-outline btn-lock-admin">Lock Admin</button>
@@ -404,54 +532,102 @@
 
       <div id="adminContentWindow">
         <div id="referenceWorkspace">
-        <div id="referenceTools">
-          <div class="setup-toolbar">
-            <div class="quota-pills">
-              <span class="quota-pill" id="pillUploaded">Images: 0 / 30</span>
-              <span class="quota-pill" id="pillOkCount">OK: 0 / 15</span>
-              <span class="quota-pill" id="pillNgCount">NG: 0 / 15</span>
+          <div id="referenceTools">
+            <div class="setup-toolbar">
+              <div class="quota-pills">
+                <span class="quota-pill" id="pillUploaded">Images: 0 / 30</span>
+                <span class="quota-pill" id="pillOkCount">OK: 0 / 15</span>
+                <span class="quota-pill" id="pillNgCount">NG: 0 / 15</span>
+              </div>
+              <div class="reference-toolbar-actions">
+                <select id="referenceCategorySelect" class="form-control reference-category-select" aria-label="Reference image category" style="width:170px; min-width:170px; flex:0 0 170px;">
+                  <option value="">Create a category first</option>
+                </select>
+                <label class="btn btn-outline" style="cursor:pointer; margin:0;">
+                  Bulk Upload Images (up to 30)
+                  <input type="file" id="bulkImageInput" accept="image/*" multiple style="display:none;" />
+                </label>
+                <button type="button" id="btnSaveMasterConfig" class="btn btn-success" disabled>
+                  Save Master Configuration
+                </button>
+              </div>
             </div>
-            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-              <label class="btn btn-outline" style="cursor:pointer; margin:0;">
-                Bulk Upload Images (up to 30)
-                <input type="file" id="bulkImageInput" accept="image/*" multiple style="display:none;" />
-              </label>
-              <button type="button" id="btnSaveMasterConfig" class="btn btn-success" disabled>
-                Save Master Configuration
-              </button>
-            </div>
+            <div id="setupFeedbackAlert" class="alert alert-success" style="display:none;"></div>
           </div>
-          <div id="setupFeedbackAlert" class="alert alert-success" style="display:none;"></div>
-        </div>
-        <div class="sample-setup-grid" id="sampleSetupGrid"></div>
+          <div class="sample-setup-grid" id="sampleSetupGrid"></div>
         </div>
 
-          <div id="adminCredUpdatePanel" class="alert alert-info" style="display:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <strong>Update Admin Login Credentials</strong>
-              <div style="display:flex; gap:8px;">
-                <button type="button" class="btn btn-outline btn-lock-admin">Lock Admin</button>
-                <button type="button" id="btnCloseCredPanel" class="btn btn-outline" style="padding:3px 10px; font-size:0.78rem;">Close</button>
+        <div id="adminCredUpdatePanel" class="alert alert-info" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong>Update Admin Login Credentials</strong>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-outline btn-lock-admin">Lock Admin</button>
+              <button type="button" id="btnCloseCredPanel" class="btn btn-outline" style="padding:3px 10px; font-size:0.78rem;">Close</button>
+            </div>
+          </div>
+          <form id="adminUpdateCredsForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; align-items:end;">
+            <div>
+              <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">Current Password *</label>
+              <input type="password" id="updCurrPass" class="form-control" style="padding:7px 10px;" required />
+            </div>
+            <div>
+              <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">New Admin Username *</label>
+              <input type="text" id="updNewUser" class="form-control" style="padding:7px 10px;" required />
+            </div>
+            <div>
+              <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">New Password *</label>
+              <input type="password" id="updNewPass" class="form-control" style="padding:7px 10px;" minlength="8" required />
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary" style="width:100%; padding:8px 12px;">Update Credentials</button>
+            </div>
+          </form>
+          <div id="updCredFeedback" style="margin-top:8px; font-size:0.84rem; font-weight:600;"></div>
+        </div>
+
+        <div id="categoryCreatePanel" class="alert alert-info" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong>Create Reference Category</strong>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-outline btn-lock-admin">Lock Admin</button>
+              <button type="button" id="btnCloseCategoryPanel" class="btn btn-outline" style="padding:3px 10px; font-size:0.78rem;">Close</button>
+            </div>
+          </div>
+          <form id="newCategoryForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; align-items:end; max-width:560px;">
+            <div>
+              <label for="newCategoryName" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">Category Name *</label>
+              <input type="text" id="newCategoryName" class="form-control" maxlength="100" placeholder="Enter category name" required />
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary" style="width:100%; padding:8px 12px;">Create Category</button>
+            </div>
+          </form>
+          <div id="categoryCreateFeedback" style="margin-top:8px; font-size:0.84rem; font-weight:600;"></div>
+          <div class="reference-category-management">
+            <div class="reference-category-management-header">
+              <div>
+                <h3>Reference Categories</h3>
               </div>
             </div>
-            <form id="adminUpdateCredsForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; align-items:end;">
-              <div>
-                <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">Current Password *</label>
-                <input type="password" id="updCurrPass" class="form-control" style="padding:7px 10px;" required />
-              </div>
-              <div>
-                <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">New Admin Username *</label>
-                <input type="text" id="updNewUser" class="form-control" style="padding:7px 10px;" required />
-              </div>
-              <div>
-                <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">New Password *</label>
-                <input type="password" id="updNewPass" class="form-control" style="padding:7px 10px;" minlength="8" required />
-              </div>
-              <div>
-                <button type="submit" class="btn btn-primary" style="width:100%; padding:8px 12px;">Update Credentials</button>
-              </div>
-            </form>
-            <div id="updCredFeedback" style="margin-top:8px; font-size:0.84rem; font-weight:600;"></div>
+            <div id="referenceCategoryList" class="reference-category-list"></div>
+            <div id="categoryManagementFeedback" class="alert" style="display:none; margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <div id="ngIssuesPanel" class="alert alert-info" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong>NG Issues</strong>
+          </div>
+          <div class="reference-category-management ng-issue-type-settings">
+            <label for="ngIssueCategorySelect" style="display:block; font-size:0.8rem; font-weight:700; margin-top:12px;">Category</label>
+            <select id="ngIssueCategorySelect" class="form-control" style="max-width:560px; margin-top:4px;"></select>
+            <div class="ng-issue-type-entry">
+              <input type="text" id="newNgIssueType" class="form-control" maxlength="120" placeholder="Enter defect name" />
+              <button type="button" id="btnAddNgIssueType" class="btn btn-success">+ Add</button>
+            </div>
+            <div id="adminNgIssueTypesList" class="ng-issue-type-list"></div>
+            <div id="ngIssueTypeFeedback" class="alert" style="display:none; margin-top:10px;"></div>
+            <button type="button" id="btnSaveNgIssueTypes" class="btn btn-success ng-issue-type-save">Save Changes</button>
           </div>
         </div>
       </div>
@@ -476,7 +652,7 @@
       </div>
 
       <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
-        <input type="text" id="reportSearchInput" class="form-control" style="max-width:320px;" placeholder="Search by Employee Name or ID..." />
+        <input type="text" id="reportSearchInput" class="form-control" style="max-width:320px;" placeholder="Search name, ID, category or conductor..." />
         <select id="reportStatusFilter" class="form-control" style="max-width:200px;">
           <option value="ALL">All Results (PASS &amp; FAIL)</option>
           <option value="PASS">PASS Only (&ge; 80%)</option>
@@ -491,6 +667,8 @@
               <th>Date &amp; Time</th>
               <th>Employee Name</th>
               <th>Employee ID</th>
+              <th>Category</th>
+              <th>Conducted By</th>
               <th>Trial 1</th>
               <th>Trial 2</th>
               <th>Overall Accuracy</th>
@@ -506,6 +684,6 @@
   </section>
 </main>
 
-<script src="app.js?v=20261130-5"></script>
+<script src="app.js?v=20261201-30"></script>
 </body>
 </html>

@@ -20,8 +20,11 @@
       ACTIVE_SESSION: 'grr_v1_active_operator_session',
       ADMIN_CREDS: 'grr_v1_admin_credentials',
       ADMIN_SESSION: 'grr_v2_admin_tab_session',
-      ADMIN_SETUP_COMPLETED: 'grr_v2_admin_setup_completed',
-      TAB_ID: 'grr_v2_tab_id'
+      SUPERADMIN_SESSION: 'grr_v1_superadmin_tab_session',
+      SUPERADMIN_USERNAME: 'grr_v1_superadmin_username',
+      ASSESSMENT_OWNER: 'grr_v1_assessment_owner_context',
+      TAB_ID: 'grr_v2_tab_id',
+      REFERENCE_CATEGORY: 'grr_v1_reference_category'
     }
   };
 
@@ -29,6 +32,11 @@
    * Encapsulated Master Reference Vault (Answer Key Isolation)
    */
   let samples = [], reports = [], adminUser = '';
+  let assessmentIssueTypes = [];
+  let superAdminUsername = '';
+  let superAdminAdmins = [];
+  let superAdminReports = [];
+  let editingSuperAdminAdminId = null;
   let tabIsolationChannel = null;
   async function isolateClonedTabState() {
     if (typeof BroadcastChannel === 'undefined') return;
@@ -38,6 +46,9 @@
       tabId = createTabId();
       sessionStorage.setItem(CONFIG.STORAGE_KEYS.TAB_ID, tabId);
     }
+
+    const navigationEntry = performance.getEntriesByType('navigation')[0];
+    if (navigationEntry && navigationEntry.type === 'reload') return;
 
     let checking = true;
     let duplicate = false;
@@ -56,7 +67,9 @@
 
     if (duplicate) {
       sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
-      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SETUP_COMPLETED);
+      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION);
+      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.SUPERADMIN_USERNAME);
+      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER);
       sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION);
       tabId = createTabId();
       sessionStorage.setItem(CONFIG.STORAGE_KEYS.TAB_ID, tabId);
@@ -73,16 +86,47 @@
     const headers = {'Content-Type':'application/json'};
     const adminSession = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
     if (adminSession) headers['X-Admin-Session'] = adminSession;
+    const superAdminSession = sessionStorage.getItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION);
+    if (superAdminSession) headers['X-SuperAdmin-Session'] = superAdminSession;
+    const assessmentOwner = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER);
+    if (assessmentOwner) headers['X-Assessment-Owner'] = assessmentOwner;
     const response = await fetch('/api/'+path, {method, headers, ...(body === undefined ? {} : {body:JSON.stringify(body)})});
-    if (!response.ok) throw new Error('Server request failed: '+response.status);
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(message || 'Server request failed: '+response.status);
+    }
     const text = await response.text(); return text ? JSON.parse(text) : null;
   }
-  async function refresh() { await api('status'); samples=await api('samples'); }
+  async function refresh() {
+    const status = await api('status');
+    assessmentCategory = status.categoryName || 'Default';
+    samples = await api('samples');
+    assessmentIssueTypes = status.categoryName ? await api('assessment-issues') : [];
+    renderOperatorNgIssueOptions();
+    return status;
+  }
+
+  function renderOperatorNgIssueOptions() {
+    const select = document.getElementById('operatorNgIssueType');
+    select.innerHTML = '';
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = assessmentIssueTypes.length
+      ? 'Choose an issue from the list...'
+      : 'No issue types configured for this category';
+    select.appendChild(placeholder);
+    assessmentIssueTypes.forEach(issueType => {
+      const option = document.createElement('option');
+      option.value = issueType;
+      option.textContent = issueType;
+      select.appendChild(option);
+    });
+  }
   async function adminRefresh() { reports=await api('admin/reports'); }
   const ReferenceVault = {
     isConfigured:()=>samples.length===30,
     getOperatorSamples:()=>samples.map(s=>({...s})),
-    async saveToStorage(items){await api('admin/bank','PUT',items); await refresh(); await adminRefresh();}
+    async saveToStorage(categoryName, items){await api('admin/category-bank','PUT',{categoryName,samples:items});}
   };
   /* ==================== APPLICATION STATE ==================== */
   function createEmptyAdminDraftSlots() {
@@ -94,6 +138,13 @@
     }));
   }
   let adminDraftSlots = createEmptyAdminDraftSlots();
+  let selectedCategory = 'Default';
+  let assessmentCategory = 'Default';
+  let adminDraftDirty = false;
+  let adminNgIssueTypes = [];
+  let adminNgIssueCategory = '';
+  let adminNgIssueTypesDirty = false;
+  let adminNgIssueTypesLoaded = false;
 
   let activeSession = null;
   let timerInterval = null;
@@ -112,25 +163,90 @@
     if (target) target.classList.add('active');
   }
 
+  function showSuperAdminPanel(panelName) {
+    const panels = {
+      manage: 'superAdminManagePanel',
+      reports: 'superAdminReportsPanel',
+      credentials: 'superAdminCredentialsPanel'
+    };
+    Object.entries(panels).forEach(([name, panelId]) => {
+      const isActive = name === panelName;
+      document.getElementById(panelId).style.display = isActive ? 'block' : 'none';
+      const button = document.querySelector(`[data-superadmin-panel="${name}"]`);
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-selected', String(isActive));
+    });
+  }
+
+  function setSuperAdminCreateFormVisible(visible) {
+    document.getElementById('superAdminCreateForm').style.display = visible ? 'grid' : 'none';
+    const button = document.getElementById('btnToggleSuperAdminCreate');
+    button.textContent = visible ? 'Cancel' : 'Create Admin';
+    button.setAttribute('aria-expanded', String(visible));
+    if (visible) document.getElementById('superAdminNewAdminUsername').focus();
+  }
+
   async function switchTab(tabName) {
     if (activeSession && activeSession.status === 'IN_PROGRESS') {
       alert('Navigation is locked while an active Operator Assessment trial is in progress.');
       return;
     }
+    if (tabName !== 'superadmin' && sessionStorage.getItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION)) {
+      const signOutError = await clearSuperAdminSession(false);
+      if (signOutError) alert('Signed out in this tab, but the server could not confirm token revocation: ' + signOutError);
+    }
+    if ((tabName === 'operator' || tabName === 'operator-login') &&
+        sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION) && adminNgIssueTypesDirty) {
+      const saved = await saveAdminNgIssueTypes();
+      if (!saved) return;
+    }
+    if ((tabName === 'operator' || tabName === 'operator-login') &&
+        sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION) && adminDraftDirty) {
+      const saved = await saveMasterReferenceConfig();
+      if (!saved) return;
+    }
 
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
 
-    if (tabName === 'operator' || tabName === 'operator-login') {
-      if (isAdminAuthenticated) {
+    if (tabName === 'superadmin') {
+      const superAdminNav = document.getElementById('nav-superadmin');
+      if (superAdminNav) superAdminNav.classList.add('active');
+      showOnlySection('view-superadmin');
+      await openSuperAdminWorkspace();
+    } else if (tabName === 'operator' || tabName === 'operator-login') {
+      if (sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION)) {
         try {
+          await loadReferenceCategories();
+          const categoryName = selectedCategory;
+          if (!categoryName) throw new Error('Create and select a category before starting an assessment.');
+          const ownerContext = await api('admin/assessment-context', 'POST', { categoryName });
+          sessionStorage.setItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER, ownerContext.token);
+          assessmentCategory = ownerContext.categoryName;
+          const status = await refresh();
+          if (status.categoryName !== ownerContext.categoryName || samples.length !== CONFIG.TOTAL_SAMPLES) {
+            throw new Error(`Unable to load the saved images for category "${ownerContext.categoryName}".`);
+          }
           await endAdminSession();
+          adminDraftDirty = false;
         } catch (e) {
-          alert('Unable to close the admin session: ' + e.message);
+          alert('Unable to prepare the operator assessment: ' + e.message);
+          return;
+        }
+      } else if (sessionStorage.getItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER)) {
+        try {
+          const ownerContext = await api('assessment-owner');
+          const status = await refresh();
+          if (status.categoryName !== ownerContext.categoryName || samples.length !== CONFIG.TOTAL_SAMPLES) {
+            throw new Error(`Unable to load the saved images for category "${ownerContext.categoryName}".`);
+          }
+        } catch (e) {
+          alert('Unable to reload the saved assessment configuration: ' + e.message + ' Sign in as Admin and lock Admin again; the saved configuration is unchanged.');
           return;
         }
       }
       const opNav = document.getElementById('nav-operator');
       if (opNav) opNav.classList.add('active');
+      updateAssessmentCategoryNotice();
       updateLoginReadinessUI();
       checkForInterruptedSession();
       showOnlySection('view-login');
@@ -147,6 +263,280 @@
       }
       openAdminAuthGate();
     }
+  }
+
+  function showSuperAdminLogin(message = '') {
+    document.getElementById('superAdminLoginPanel').style.display = 'block';
+    document.getElementById('superAdminWorkspace').style.display = 'none';
+    const feedback = document.getElementById('superAdminLoginFeedback');
+    feedback.textContent = message;
+    feedback.style.display = message ? 'block' : 'none';
+  }
+
+  async function openSuperAdminWorkspace() {
+    if (!sessionStorage.getItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION)) {
+      showSuperAdminLogin();
+      return;
+    }
+
+    try {
+      const [admins, allReports] = await Promise.all([
+        api('superadmin/admins'),
+        api('superadmin/reports')
+      ]);
+      superAdminAdmins = admins;
+      superAdminReports = allReports;
+      renderSuperAdminReportAdminFilter();
+      superAdminUsername = sessionStorage.getItem(CONFIG.STORAGE_KEYS.SUPERADMIN_USERNAME) || '';
+      document.getElementById('superAdminUpdatedUsername').value = superAdminUsername;
+      document.getElementById('superAdminLoginPanel').style.display = 'none';
+      document.getElementById('superAdminWorkspace').style.display = 'block';
+      showSuperAdminPanel('manage');
+      renderSuperAdminAdmins();
+      renderSuperAdminReports();
+    } catch (e) {
+      if (e.message.endsWith(': 401')) {
+        sessionStorage.removeItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION);
+        sessionStorage.removeItem(CONFIG.STORAGE_KEYS.SUPERADMIN_USERNAME);
+      }
+      showSuperAdminLogin(e.message);
+    }
+  }
+
+  async function handleSuperAdminLogin(event) {
+    event.preventDefault();
+    const feedback = document.getElementById('superAdminLoginFeedback');
+    try {
+      const session = await api('superadmin/login', 'POST', {
+        username: document.getElementById('superAdminLoginUsername').value.trim(),
+        password: document.getElementById('superAdminLoginPassword').value
+      });
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION, session.token);
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.SUPERADMIN_USERNAME, session.username);
+      superAdminUsername = session.username;
+      document.getElementById('superAdminLoginPassword').value = '';
+      await openSuperAdminWorkspace();
+    } catch (e) {
+      feedback.textContent = e.message.endsWith(': 401') ? 'SuperAdmin username or password is incorrect.' : e.message;
+      feedback.style.display = 'block';
+    }
+  }
+
+  async function handleSuperAdminSignOut() {
+    const signOutError = await clearSuperAdminSession(true);
+    if (signOutError) alert('Signed out in this tab, but the server could not confirm token revocation: ' + signOutError);
+  }
+
+  async function clearSuperAdminSession(showLoginPanel) {
+    let signOutError = '';
+    if (sessionStorage.getItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION)) {
+      try {
+        await api('superadmin/logout', 'POST');
+      } catch (e) {
+        if (!e.message.endsWith(': 401')) signOutError = e.message;
+      }
+    }
+    sessionStorage.removeItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION);
+    sessionStorage.removeItem(CONFIG.STORAGE_KEYS.SUPERADMIN_USERNAME);
+    superAdminUsername = '';
+    superAdminAdmins = [];
+    superAdminReports = [];
+    editingSuperAdminAdminId = null;
+    document.getElementById('superAdminCreateForm').reset();
+    setSuperAdminCreateFormVisible(false);
+    document.getElementById('superAdminCredentialsForm').reset();
+    if (showLoginPanel) {
+      document.getElementById('superAdminLoginForm').reset();
+      showSuperAdminLogin();
+    }
+    return signOutError;
+  }
+
+  function showSuperAdminFeedback(elementId, message, isError = false) {
+    const feedback = document.getElementById(elementId);
+    feedback.className = isError ? 'alert alert-danger' : 'alert alert-success';
+    feedback.textContent = message;
+    feedback.style.display = 'block';
+  }
+
+  function renderSuperAdminAdmins() {
+    const tbody = document.getElementById('superAdminAdminTableBody');
+    if (!superAdminAdmins.length) {
+      tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; color:var(--text-muted);">No admin accounts exist.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = superAdminAdmins.map(admin => {
+      const isEditing = editingSuperAdminAdminId === admin.id;
+      return `
+        <tr data-admin-id="${escapeHtml(admin.id)}">
+          <td>
+            ${isEditing ? `
+              <div class="superadmin-admin-edit-fields">
+                <input type="text" class="form-control superadmin-admin-username" value="${escapeHtml(admin.username)}" maxlength="200" aria-label="Admin username" />
+                <input type="password" class="form-control superadmin-admin-password" minlength="8" placeholder="New password (optional)" aria-label="New admin password" autocomplete="new-password" />
+              </div>
+            ` : `<strong>${escapeHtml(admin.username)}</strong>`}
+          </td>
+          <td>
+            <div class="superadmin-row-actions">
+              ${isEditing
+                ? '<button type="button" class="btn btn-primary" data-admin-action="save">Save</button><button type="button" class="btn btn-outline" data-admin-action="cancel">Cancel</button>'
+                : '<button type="button" class="btn btn-outline" data-admin-action="edit">Edit</button><button type="button" class="btn btn-danger" data-admin-action="delete">Delete</button>'}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderSuperAdminReportAdminFilter() {
+    const filter = document.getElementById('superAdminReportAdminFilter');
+    const selectedAdminId = filter.value;
+    filter.innerHTML = '<option value="ALL">All Admins</option>' + superAdminAdmins
+      .map(admin => `<option value="${escapeHtml(admin.id)}">${escapeHtml(admin.username)}</option>`)
+      .join('');
+    if (selectedAdminId !== 'ALL' && superAdminAdmins.some(admin => admin.id === selectedAdminId)) {
+      filter.value = selectedAdminId;
+    }
+  }
+
+  function getSuperAdminNameForReport(report) {
+    if (!report.adminId) return 'Unassigned report';
+    return superAdminAdmins.find(admin => admin.id === report.adminId)?.username || 'Deleted admin';
+  }
+
+  function renderSuperAdminReports() {
+    const tbody = document.getElementById('superAdminReportTableBody');
+    const search = document.getElementById('superAdminReportSearch').value.trim().toLowerCase();
+    const adminFilter = document.getElementById('superAdminReportAdminFilter').value;
+    const resultFilter = document.getElementById('superAdminReportResultFilter').value;
+    const sortOrder = document.getElementById('superAdminReportSort').value;
+    const filtered = superAdminReports.filter(report => {
+      if (adminFilter !== 'ALL' && report.adminId !== adminFilter) return false;
+      if (resultFilter !== 'ALL' && report.overall?.verdict !== resultFilter) return false;
+      const fields = [
+        getSuperAdminNameForReport(report),
+        report.operatorName,
+        report.operatorId,
+        report.categoryName,
+        report.conductedBy,
+        report.overall?.verdict
+      ];
+      return fields.some(value => String(value || '').toLowerCase().includes(search));
+    });
+    filtered.sort((left, right) => {
+      if (sortOrder === 'accuracy-desc') return (right.overall?.overallAccuracy || 0) - (left.overall?.overallAccuracy || 0);
+      if (sortOrder === 'accuracy-asc') return (left.overall?.overallAccuracy || 0) - (right.overall?.overallAccuracy || 0);
+      const dateDifference = Date.parse(left.completedAt) - Date.parse(right.completedAt);
+      return sortOrder === 'date-asc' ? dateDifference : -dateDifference;
+    });
+    document.getElementById('superAdminReportCount').textContent =
+      `Showing ${filtered.length} of ${superAdminReports.length} reports`;
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; color:var(--text-muted); padding:20px;">No assessment reports found.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(report => {
+      const isPass = report.overall.verdict === 'PASS';
+      return `
+        <tr>
+          <td>${new Date(report.completedAt).toLocaleString()}</td>
+          <td>${escapeHtml(getSuperAdminNameForReport(report))}</td>
+          <td>${escapeHtml(report.operatorName || '')}</td>
+          <td>${escapeHtml(report.operatorId || '')}</td>
+          <td>${escapeHtml(report.categoryName || '')}</td>
+          <td>${escapeHtml(report.conductedBy || '')}</td>
+          <td>${report.trial1.accuracy.toFixed(1)}% (${report.trial1.correct}/30)</td>
+          <td>${report.trial2.accuracy.toFixed(1)}% (${report.trial2.correct}/30)</td>
+          <td>${report.overall.overallAccuracy.toFixed(1)}%</td>
+          <td><span class="badge ${isPass ? 'badge-ok' : 'badge-ng'}">${report.overall.verdict}</span></td>
+          <td><button type="button" class="btn btn-outline btn-superadmin-view-report" data-report-id="${escapeHtml(report.reportId)}">View</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function handleSuperAdminCreateAdmin(event) {
+    event.preventDefault();
+    try {
+      await api('superadmin/admins', 'POST', {
+        username: document.getElementById('superAdminNewAdminUsername').value.trim(),
+        password: document.getElementById('superAdminNewAdminPassword').value
+      });
+      event.target.reset();
+      setSuperAdminCreateFormVisible(false);
+      showSuperAdminFeedback('superAdminAdminFeedback', 'Admin account created.');
+      await openSuperAdminWorkspace();
+    } catch (e) {
+      showSuperAdminFeedback('superAdminAdminFeedback', 'Unable to create admin: ' + e.message, true);
+    }
+  }
+
+  async function handleSuperAdminAdminAction(event) {
+    const button = event.target.closest('button[data-admin-action]');
+    if (!button) return;
+    const row = button.closest('tr');
+    const adminId = row.dataset.adminId;
+    const action = button.dataset.adminAction;
+    if (action === 'edit') {
+      editingSuperAdminAdminId = adminId;
+      renderSuperAdminAdmins();
+      return;
+    }
+    if (action === 'cancel') {
+      editingSuperAdminAdminId = null;
+      renderSuperAdminAdmins();
+      return;
+    }
+    try {
+      if (action === 'delete') {
+        const admin = superAdminAdmins.find(item => item.id === adminId);
+        if (!confirm(`Delete admin "${admin?.username || ''}"? Existing reports will be retained.`)) return;
+        await api('superadmin/admins/' + encodeURIComponent(adminId), 'DELETE');
+        if (editingSuperAdminAdminId === adminId) editingSuperAdminAdminId = null;
+        showSuperAdminFeedback('superAdminAdminFeedback', 'Admin deleted. Existing reports were retained.');
+      } else {
+        const username = row.querySelector('.superadmin-admin-username').value.trim();
+        const password = row.querySelector('.superadmin-admin-password').value;
+        await api('superadmin/admins/' + encodeURIComponent(adminId), 'PUT', {
+          username,
+          password: password || null
+        });
+        editingSuperAdminAdminId = null;
+        showSuperAdminFeedback('superAdminAdminFeedback', 'Admin credentials updated.');
+      }
+      await openSuperAdminWorkspace();
+    } catch (e) {
+      showSuperAdminFeedback('superAdminAdminFeedback', 'Unable to update admin: ' + e.message, true);
+    }
+  }
+
+  async function handleSuperAdminCredentialsUpdate(event) {
+    event.preventDefault();
+    try {
+      const result = await api('superadmin/credentials', 'POST', {
+        currentPassword: document.getElementById('superAdminCurrentPassword').value,
+        username: document.getElementById('superAdminUpdatedUsername').value.trim(),
+        password: document.getElementById('superAdminUpdatedPassword').value
+      });
+      superAdminUsername = result.username;
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.SUPERADMIN_USERNAME, superAdminUsername);
+      event.target.reset();
+      document.getElementById('superAdminUpdatedUsername').value = superAdminUsername;
+      showSuperAdminFeedback('superAdminCredentialsFeedback', 'SuperAdmin credentials updated.');
+    } catch (e) {
+      showSuperAdminFeedback('superAdminCredentialsFeedback', 'Unable to update credentials: ' + e.message, true);
+    }
+  }
+
+  function openSuperAdminReport(reportId) {
+    const report = superAdminReports.find(item => item.reportId === reportId);
+    if (!report) return;
+    renderIndividualReport(report);
+    showOnlySection('view-report');
   }
 
   async function endAdminSession() {
@@ -172,6 +562,7 @@
     if (tabName === 'admin-setup') {
       showReferenceWorkspace();
       try {
+        await loadReferenceCategories();
         await loadMasterReferenceBank();
       } catch (e) {
         showSetupFeedback('Unable to load reference images: ' + e.message, true);
@@ -192,53 +583,25 @@
     if (startBtn) startBtn.disabled = !ready;
   }
 
+  function updateAssessmentCategoryNotice() {
+    const notice = document.getElementById('activeAssessmentCategory');
+    const name = document.getElementById('activeAssessmentCategoryName');
+    const hasAssessmentOwner = Boolean(sessionStorage.getItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER));
+    notice.style.display = hasAssessmentOwner ? 'block' : 'none';
+    name.textContent = assessmentCategory;
+  }
+
   /* ==================== ADMIN CREDENTIALS & AUTHENTICATION ==================== */
   function getStoredAdminCredentials(){return adminUser ? {username:adminUser} : null;}
 
   function openAdminAuthGate() {
-    const setupBox = document.getElementById('adminFirstSetupBox');
     const loginBox = document.getElementById('adminLoginBox');
-    const titleEl = document.getElementById('adminAuthTitle');
 
-    document.getElementById('initAdminError').style.display = 'none';
     document.getElementById('loginAdminError').style.display = 'none';
-
-    const setupCompleted = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SETUP_COMPLETED) === 'true';
-    if (!setupCompleted) {
-      titleEl.textContent = 'Create Admin Account';
-      setupBox.style.display = 'block';
-      loginBox.style.display = 'none';
-    } else {
-      titleEl.textContent = 'Admin Login';
-      setupBox.style.display = 'none';
-      loginBox.style.display = 'block';
-      document.getElementById('loginAdminUser').value = '';
-      document.getElementById('loginAdminPass').value = '';
-    }
+    loginBox.style.display = 'block';
+    document.getElementById('loginAdminUser').value = '';
+    document.getElementById('loginAdminPass').value = '';
     showOnlySection('view-admin-auth');
-  }
-
-  async function handleAdminInitialSetup(event) {
-    event.preventDefault();
-    const username = document.getElementById('initAdminUser').value.trim();
-    const password = document.getElementById('initAdminPass').value;
-    const err = document.getElementById('initAdminError');
-    try {
-      if (password.length < 8 || password !== document.getElementById('initAdminPassConfirm').value) {
-        throw new Error('Use matching passwords of at least 8 characters');
-      }
-      const session = await api('admin/setup', 'POST', { username, password });
-      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SETUP_COMPLETED, 'true');
-      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION, session.token);
-      adminUser = session.username;
-      isAdminAuthenticated = true;
-      await openAuthenticatedAdminPage(pendingAdminTarget);
-    } catch (e) {
-      err.textContent = e.message.includes('401')
-        ? 'Username already exists, or password is incorrect. Check the credentials or choose a new username.'
-        : e.message;
-      err.style.display = 'block';
-    }
   }
 
   async function handleAdminLogin(event) {
@@ -247,8 +610,8 @@
     const password = document.getElementById('loginAdminPass').value;
     try {
       const session = await api('admin/login', 'POST', { username, password });
-      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SETUP_COMPLETED, 'true');
       sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION, session.token);
+      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER);
       adminUser = session.username;
       isAdminAuthenticated = true;
       await openAuthenticatedAdminPage(pendingAdminTarget);
@@ -260,13 +623,8 @@
   }
 
   async function lockAdminSession() {
-    try { await api('admin/logout', 'POST'); } catch (e) { alert(e.message); return; }
-    sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
-    isAdminAuthenticated = false;
-    reports = [];
-    adminDraftSlots = createEmptyAdminDraftSlots();
     showReferenceWorkspace();
-    switchTab('operator');
+    await switchTab('operator');
   }
 
   function toggleCredentialUpdatePanel() {
@@ -285,9 +643,35 @@
     showAdminWorkspace('credentials');
   }
 
+  function toggleCategoryCreatePanel() {
+    const panel = document.getElementById('categoryCreatePanel');
+    if (panel.style.display !== 'none') {
+      showReferenceWorkspace();
+      return;
+    }
+
+    document.getElementById('categoryCreateFeedback').textContent = '';
+    document.getElementById('newCategoryName').value = '';
+    showAdminWorkspace('category');
+    document.getElementById('newCategoryName').focus();
+  }
+
+  function toggleNgIssuesPanel() {
+    const panel = document.getElementById('ngIssuesPanel');
+    if (panel.style.display !== 'none') {
+      showReferenceWorkspace();
+      return;
+    }
+
+    showAdminWorkspace('ng-issues');
+    document.getElementById('ngIssueCategorySelect').focus();
+  }
+
   function showAdminWorkspace(activeWorkspace) {
     document.getElementById('referenceWorkspace').style.display = activeWorkspace === 'reference' ? 'block' : 'none';
     document.getElementById('adminCredUpdatePanel').style.display = activeWorkspace === 'credentials' ? 'block' : 'none';
+    document.getElementById('categoryCreatePanel').style.display = activeWorkspace === 'category' ? 'block' : 'none';
+    document.getElementById('ngIssuesPanel').style.display = activeWorkspace === 'ng-issues' ? 'block' : 'none';
   }
 
   function showReferenceWorkspace() {
@@ -317,7 +701,12 @@
   /* ==================== SESSION PERSISTENCE & RECOVERY ==================== */
   function saveActiveSessionState() {
     if (activeSession) {
-      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(activeSession));
+      const savedSession = {
+        ...activeSession,
+        trial1Sequence: activeSession.trial1Sequence.map(sample => sample.sampleId),
+        trial2Sequence: activeSession.trial2Sequence.map(sample => sample.sampleId)
+      };
+      sessionStorage.setItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(savedSession));
     }
   }
 
@@ -334,9 +723,14 @@
         return;
       }
       const saved = JSON.parse(raw);
-      if (saved && saved.status === 'IN_PROGRESS' && ReferenceVault.isConfigured()) {
+      if (saved && ['IN_PROGRESS', 'TRIAL_1_DONE', 'TRIAL_2_DONE'].includes(saved.status) && ReferenceVault.isConfigured()) {
+        const progress = saved.status === 'TRIAL_2_DONE'
+          ? 'Trials complete; enter conducted-by name'
+          : saved.status === 'TRIAL_1_DONE'
+            ? 'Trial 1 complete; ready for Trial 2'
+            : `Trial ${saved.currentTrial}, Sample ${saved.currentIndex + 1} of ${CONFIG.TOTAL_SAMPLES}`;
         document.getElementById('resumeSessionText').textContent =
-          `Operator: ${saved.operatorName} (${saved.operatorId}) — Trial ${saved.currentTrial}, Sample ${saved.currentIndex + 1} of ${CONFIG.TOTAL_SAMPLES}`;
+          `Operator: ${saved.operatorName} (${saved.operatorId}) — ${progress}`;
         banner.style.display = 'block';
       } else {
         banner.style.display = 'none';
@@ -351,9 +745,33 @@
       const raw = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ACTIVE_SESSION);
       if (!raw) return;
       activeSession = JSON.parse(raw);
+      const samplesById = new Map(ReferenceVault.getOperatorSamples().map(sample => [sample.sampleId, sample]));
+      const restoreSequence = sequence => {
+        if (!Array.isArray(sequence)) throw new Error('Saved sample sequence is invalid.');
+        return sequence.map(item => {
+          const sampleId = typeof item === 'number' ? item : item?.sampleId;
+          const sample = samplesById.get(sampleId);
+          if (!sample) throw new Error(`Saved sample ${sampleId} is no longer available.`);
+          return sample;
+        });
+      };
+      activeSession.trial1Sequence = restoreSequence(activeSession.trial1Sequence);
+      activeSession.trial2Sequence = restoreSequence(activeSession.trial2Sequence);
+      activeSession.categoryName = activeSession.categoryName || assessmentCategory;
+      if (activeSession.categoryName !== assessmentCategory) {
+        throw new Error('The saved assessment category does not match the locked category.');
+      }
+      assessmentCategory = activeSession.categoryName || 'Default';
       setNavLocked(true);
-      showOnlySection('view-assessment');
-      loadCurrentSampleItem();
+      if (activeSession.status === 'TRIAL_2_DONE') {
+        document.getElementById('conductedByName').value = activeSession.conductedBy || '';
+        showOnlySection('view-conducted-by');
+      } else if (activeSession.status === 'TRIAL_1_DONE') {
+        showOnlySection('view-trial-complete');
+      } else {
+        showOnlySection('view-assessment');
+        loadCurrentSampleItem();
+      }
     } catch (e) {
       alert('Unable to restore previous session. Starting a new session.');
       discardInterruptedSession();
@@ -367,10 +785,32 @@
   }
 
   /* ==================== OPERATOR LOGIN & ASSESSMENT FLOW ==================== */
-  function handleOperatorLogin(event) {
+  async function handleOperatorLogin(event) {
     event.preventDefault();
     if (!ReferenceVault.isConfigured()) {
       alert('Master Reference Bank is not configured yet.');
+      return;
+    }
+
+    if (!sessionStorage.getItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER)) {
+      alert('Sign in as the responsible Admin before starting an assessment. Its report will only be visible to that Admin.');
+      await switchTab('admin-setup');
+      return;
+    }
+
+    try {
+      const owner = await api('assessment-owner');
+      assessmentCategory = owner.categoryName || 'Default';
+    } catch (e) {
+      if (e.message.endsWith(': 401')) {
+        sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER);
+        isAdminAuthenticated = false;
+        adminUser = '';
+        alert('Admin assessment access expired. Please sign in again before starting an assessment.');
+        await switchTab('admin-setup');
+      } else {
+        alert('Unable to verify Admin sign-in: ' + e.message);
+      }
       return;
     }
 
@@ -384,6 +824,8 @@
       sessionId: crypto.randomUUID(),
       operatorName: name,
       operatorId: empId,
+      conductedBy: '',
+      categoryName: assessmentCategory,
       status: 'READY',
       currentTrial: 1,
       currentIndex: 0,
@@ -394,6 +836,7 @@
     };
 
     document.getElementById('instrOperatorTag').textContent = `${name} (${empId})`;
+    document.getElementById('conductedByName').value = '';
     showOnlySection('view-instructions');
   }
 
@@ -426,12 +869,12 @@
     document.getElementById('decisionButtonsContainer').style.display = 'grid';
 
     const drawer = document.getElementById('ngRemarkDrawer');
-    const descInput = document.getElementById('operatorNgDescInput');
     drawer.style.display = 'none';
-    descInput.value = '';
-    descInput.disabled = false;
+    const issueTypeSelect = document.getElementById('operatorNgIssueType');
+    issueTypeSelect.value = '';
+    issueTypeSelect.disabled = false;
     document.getElementById('btnConfirmNg').disabled = false;
-    document.getElementById('btnSkipNgDesc').disabled = false;
+    document.getElementById('btnSkipNgIssueType').disabled = false;
     document.getElementById('btnCancelNg').disabled = false;
   }
 
@@ -439,22 +882,21 @@
     if (!activeSession || isTransitionLocked) return;
     document.getElementById('decisionButtonsContainer').style.display = 'none';
     const drawer = document.getElementById('ngRemarkDrawer');
-    const descInput = document.getElementById('operatorNgDescInput');
-    descInput.value = '';
+    document.getElementById('operatorNgIssueType').value = '';
     drawer.style.display = 'block';
-    descInput.focus();
+    document.getElementById('operatorNgIssueType').focus();
   }
 
   function cancelNgRemarkDrawer() {
     if (!activeSession || isTransitionLocked) return;
     document.getElementById('ngRemarkDrawer').style.display = 'none';
-    document.getElementById('operatorNgDescInput').value = '';
+    document.getElementById('operatorNgIssueType').value = '';
     document.getElementById('decisionButtonsContainer').style.display = 'grid';
   }
 
-  function confirmNgDecision(skipDesc = false) {
-    const rawDesc = skipDesc ? '' : document.getElementById('operatorNgDescInput').value.trim();
-    submitSampleDecision('NG', rawDesc);
+  function confirmNgDecision(skipIssueType = false) {
+    const selectedIssue = skipIssueType ? '' : document.getElementById('operatorNgIssueType').value;
+    submitSampleDecision('NG', selectedIssue);
   }
 
   function loadCurrentSampleItem() {
@@ -507,8 +949,8 @@
         stopItemTimer();
         const drawerOpen = document.getElementById('ngRemarkDrawer').style.display !== 'none';
         if (drawerOpen) {
-          const typedDesc = document.getElementById('operatorNgDescInput').value.trim();
-          submitSampleDecision('NG', typedDesc);
+          const selectedIssue = document.getElementById('operatorNgIssueType').value;
+          submitSampleDecision('NG', selectedIssue);
         } else {
           submitSampleDecision('UNANSWERED', '');
         }
@@ -534,7 +976,7 @@
     }
   }
 
-  function submitSampleDecision(decision, ngDescription = '') {
+  function submitSampleDecision(decision, issueType = '') {
     if (!activeSession || isTransitionLocked) return;
     isTransitionLocked = true;
     stopItemTimer();
@@ -542,9 +984,9 @@
     document.getElementById('btnDecisionOK').disabled = true;
     document.getElementById('btnDecisionNG').disabled = true;
     document.getElementById('btnConfirmNg').disabled = true;
-    document.getElementById('btnSkipNgDesc').disabled = true;
+    document.getElementById('btnSkipNgIssueType').disabled = true;
     document.getElementById('btnCancelNg').disabled = true;
-    document.getElementById('operatorNgDescInput').disabled = true;
+    document.getElementById('operatorNgIssueType').disabled = true;
 
     const elapsed = Math.min(CONFIG.TRIAL_TIME_SEC, (performance.now() - itemStartTimestamp) / 1000);
     const timeTaken = decision === 'UNANSWERED' ? CONFIG.TRIAL_TIME_SEC : Math.max(0.2, elapsed);
@@ -559,7 +1001,7 @@
       sampleLabel: currentSample.label,
       presentationOrder: idx + 1,
       answer: decision,
-      ngDescription: decision === 'NG' ? (ngDescription || '').trim() : '',
+      ngDescription: decision === 'NG' ? (issueType || '').trim() : '',
       timeTakenSec: Number(timeTaken.toFixed(1))
     };
 
@@ -581,9 +1023,24 @@
         saveActiveSessionState();
         setTimeout(() => showOnlySection('view-trial-complete'), 180);
       } else {
-        completeFullAssessment();
+        activeSession.status = 'TRIAL_2_DONE';
+        saveActiveSessionState();
+        setTimeout(() => showOnlySection('view-conducted-by'), 180);
       }
     }
+  }
+
+  function handleConductedBySubmit(event) {
+    event.preventDefault();
+    if (!activeSession || activeSession.status !== 'TRIAL_2_DONE') return;
+    const conductedBy = document.getElementById('conductedByName').value.trim();
+    if (!conductedBy) {
+      alert('Please enter the name of the person who conducted the assessment.');
+      return;
+    }
+    activeSession.conductedBy = conductedBy;
+    saveActiveSessionState();
+    completeFullAssessment();
   }
 
   async function completeFullAssessment(){try{const result=await api('assessments','POST',activeSession);clearActiveSessionState();activeSession=null;setNavLocked(false);renderOperatorResult(result);showOnlySection('view-report');}catch(e){if(confirm('Report submission failed: '+e.message+'. Retry?'))completeFullAssessment();}}
@@ -595,6 +1052,13 @@
     document.getElementById('reportViewTitle').textContent = 'Assessment Result';
     document.getElementById('reportAdminDetails').style.display = 'none';
     document.getElementById('reportExportControls').style.display = 'none';
+    document.getElementById('superAdminReportOwnerRow').style.display = 'none';
+    const conductedBy = document.getElementById('resultConductedBy');
+    conductedBy.textContent = `Conducted by: ${result.conductedBy}`;
+    conductedBy.style.display = 'block';
+    const category = document.getElementById('resultCategoryName');
+    category.textContent = `Category: ${result.categoryName || assessmentCategory}`;
+    category.style.display = 'block';
     const isPass = result.verdict === 'PASS';
     const banner = document.getElementById('reportVerdictBanner');
     banner.className = 'verdict-banner ' + (isPass ? 'verdict-pass' : 'verdict-fail');
@@ -606,6 +1070,14 @@
     document.getElementById('reportViewTitle').textContent = 'Individual GRR Evaluation Report';
     document.getElementById('reportAdminDetails').style.display = 'block';
     document.getElementById('reportExportControls').style.display = 'flex';
+    document.getElementById('resultConductedBy').style.display = 'none';
+    document.getElementById('resultCategoryName').style.display = 'none';
+    const ownerRow = document.getElementById('superAdminReportOwnerRow');
+    const viewingAsSuperAdmin = Boolean(sessionStorage.getItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION));
+    ownerRow.style.display = viewingAsSuperAdmin ? 'table-row' : 'none';
+    if (viewingAsSuperAdmin) {
+      document.getElementById('repAdminUsername').textContent = getSuperAdminNameForReport(report);
+    }
     const isPass = report.overall.verdict === 'PASS';
 
     const banner = document.getElementById('reportVerdictBanner');
@@ -615,6 +1087,8 @@
     document.getElementById('repOpName').textContent = report.operatorName;
     document.getElementById('repOpId').textContent = report.operatorId;
     document.getElementById('repDateTime').textContent = new Date(report.completedAt).toLocaleString();
+    document.getElementById('repConductedBy').textContent = report.conductedBy || '-';
+    document.getElementById('repCategoryName').textContent = report.categoryName || 'Default';
 
     document.getElementById('repT1Correct').textContent = `${report.trial1.correct} / ${CONFIG.TOTAL_SAMPLES}`;
     document.getElementById('repT2Correct').textContent = `${report.trial2.correct} / ${CONFIG.TOTAL_SAMPLES}`;
@@ -699,7 +1173,11 @@
 
   function finishAndReturnHome() {
     document.getElementById('operatorLoginForm').reset();
-    switchTab('operator');
+    if (sessionStorage.getItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION)) {
+      switchTab('superadmin');
+    } else {
+      switchTab('operator');
+    }
   }
 
   function formatChoiceWithDescForCSV(choice, desc) {
@@ -722,6 +1200,8 @@
       [],
       ['1. Operator & Assessment Details'],
       ['Employee Name', r.operatorName, 'Employee ID', r.operatorId],
+      ['Category', r.categoryName || 'Default'],
+      ['Conducted By', r.conductedBy || ''],
       ['Assessment Date & Time', new Date(r.completedAt).toLocaleString(), 'Passing Criterion', '>= 80.0% Overall (>= 48 / 60 Correct)'],
       [],
       ['2. Trial 1 vs. Trial 2 Performance Summary'],
@@ -744,14 +1224,14 @@
       ],
       [],
       ['4. Sample-Wise Comparison (Trial 1 vs. Trial 2)'],
-      ['Scoring Rule', 'Evaluation status (CORRECT / WRONG) is determined strictly by the OK / NG classification match. NG defect descriptions are displayed for reference only.'],
+      ['Scoring Rule', 'Evaluation status (CORRECT / WRONG) is determined strictly by the OK / NG classification match. Reference defect descriptions and selected issue types are displayed for reference only.'],
       [
         'Sample #',
-        'Ref. Standard & NG Desc.',
-        'Trial 1 Answer & NG Desc.',
+        'Ref. Standard & Reference Defect',
+        'Trial 1 Answer & Issue Type',
         'Trial 1 Result',
         'Trial 1 Time',
-        'Trial 2 Answer & NG Desc.',
+        'Trial 2 Answer & Issue Type',
         'Trial 2 Result',
         'Trial 2 Time'
       ]
@@ -788,21 +1268,32 @@
   }
 
   function exportConsolidatedReportsCSV() {
-    const reports = getStoredReports();
+    exportReportsSummaryCSV(getStoredReports(), false);
+  }
+
+  function exportSuperAdminReportsCSV() {
+    exportReportsSummaryCSV(superAdminReports, true);
+  }
+
+  function exportReportsSummaryCSV(reports, includeAdmin) {
     if (!reports.length) {
       alert('No assessment reports available to export.');
       return;
     }
 
+    const exportDate = new Date();
     const lines = [
       ['PADGET ELECTRONICS - DIGITAL GRR – VISUAL INSPECTION SYSTEM'],
-      ['Operator GRR Assessment Reports Dashboard – Consolidated Summary'],
-      ['Export Date & Time', new Date().toLocaleString(), 'Passing Criterion', '>= 80.0% Overall (>= 48 / 60 Correct)'],
+      [includeAdmin ? 'All Admin Reports – Consolidated Summary' : 'Operator GRR Assessment Reports Dashboard – Consolidated Summary'],
+      ['Export Date & Time', exportDate.toLocaleString(), 'Passing Criterion', '>= 80.0% Overall (>= 48 / 60 Correct)'],
       [],
       [
         'Date & Time',
+        ...(includeAdmin ? ['Admin Account'] : []),
         'Employee Name',
         'Employee ID',
+        'Category',
+        'Conducted By',
         'Trial 1',
         'Trial 2',
         'Overall Accuracy',
@@ -812,19 +1303,24 @@
     ];
 
     reports.forEach(r => {
-      lines.push([
+      const row = [
         new Date(r.completedAt).toLocaleString(),
         r.operatorName,
         r.operatorId,
+        r.categoryName || 'Default',
+        r.conductedBy || '',
         `${r.trial1.accuracy.toFixed(1)}% (${r.trial1.correct}/30)`,
         `${r.trial2.accuracy.toFixed(1)}% (${r.trial2.correct}/30)`,
         `${r.overall.overallAccuracy.toFixed(1)}% (${r.overall.totalCorrect}/60)`,
         `${r.overall.overallAvgTime.toFixed(1)}s`,
         r.overall.verdict
-      ]);
+      ];
+      if (includeAdmin) row.splice(1, 0, getSuperAdminNameForReport(r));
+      lines.push(row);
     });
 
-    downloadCSV(lines, `GRR_All_Operator_Reports_${new Date().toISOString().slice(0, 10)}.csv`);
+    const exportName = includeAdmin ? 'GRR_All_Admin_Reports' : 'GRR_All_Operator_Reports';
+    downloadCSV(lines, `${exportName}_${exportDate.toISOString().slice(0, 10)}.csv`);
   }
 
   function downloadCSV(rowsArray, filename) {
@@ -843,8 +1339,387 @@
   }
 
   /* ==================== ADMIN: REFERENCE SAMPLE SETUP ==================== */
+  async function loadReferenceCategories(preferredCategory, forceIssueReload = false, preferredIssueCategory = '') {
+    const categories = await api('admin/categories');
+    const selector = document.getElementById('referenceCategorySelect');
+    const issueCategorySelector = document.getElementById('ngIssueCategorySelect');
+    const savedCategory = sessionStorage.getItem(CONFIG.STORAGE_KEYS.REFERENCE_CATEGORY);
+    const requestedCategory = preferredCategory || savedCategory || selectedCategory;
+    const previousIssueCategory = adminNgIssueCategory;
+    selectedCategory = categories.includes(requestedCategory) ? requestedCategory : (categories[0] || '');
+    selector.innerHTML = '';
+    issueCategorySelector.innerHTML = '';
+    if (!categories.length) {
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = 'Create a category first';
+      selector.appendChild(option);
+      issueCategorySelector.appendChild(option.cloneNode(true));
+    }
+    categories.forEach(categoryName => {
+      [selector, issueCategorySelector].forEach(categorySelector => {
+        const option = document.createElement('option');
+        option.value = categoryName;
+        option.textContent = categoryName;
+        categorySelector.appendChild(option);
+      });
+    });
+    selector.value = selectedCategory;
+    if (selectedCategory) sessionStorage.setItem(CONFIG.STORAGE_KEYS.REFERENCE_CATEGORY, selectedCategory);
+    else sessionStorage.removeItem(CONFIG.STORAGE_KEYS.REFERENCE_CATEGORY);
+    if (previousIssueCategory && !categories.includes(previousIssueCategory)) {
+      adminNgIssueCategory = '';
+      adminNgIssueTypes = [];
+      adminNgIssueTypesDirty = false;
+      adminNgIssueTypesLoaded = false;
+    }
+    const requestedIssueCategory = categories.includes(preferredIssueCategory)
+      ? preferredIssueCategory
+      : (categories.includes(adminNgIssueCategory)
+        ? adminNgIssueCategory
+        : (categories.includes(selectedCategory) ? selectedCategory : (categories[0] || '')));
+    issueCategorySelector.value = requestedIssueCategory;
+    issueCategorySelector.disabled = !requestedIssueCategory;
+    renderReferenceCategoryList(categories);
+    if (forceIssueReload || !adminNgIssueTypesLoaded || previousIssueCategory !== requestedIssueCategory) {
+      try {
+        await loadAdminNgIssueTypes(requestedIssueCategory);
+      } catch (e) {
+        issueCategorySelector.value = adminNgIssueCategory;
+        if (!adminNgIssueCategory) await loadAdminNgIssueTypes('');
+        showNgIssueTypeFeedback('Unable to load issue types: ' + e.message, true);
+      }
+    } else {
+      renderAdminNgIssueTypes();
+    }
+  }
+
+  function renderReferenceCategoryList(categories) {
+    const list = document.getElementById('referenceCategoryList');
+    list.innerHTML = '';
+    if (!categories.length) {
+      const empty = document.createElement('p');
+      empty.className = 'reference-category-empty';
+      empty.textContent = 'No categories created yet. Select Add Category to create one.';
+      list.appendChild(empty);
+      return;
+    }
+    categories.forEach(categoryName => {
+      const row = document.createElement('div');
+      row.className = 'reference-category-row';
+
+      const label = document.createElement('strong');
+      label.textContent = categoryName;
+      row.appendChild(label);
+      if (categoryName === selectedCategory) {
+        const selected = document.createElement('span');
+        selected.textContent = 'Images Selected';
+        selected.style.marginLeft = '8px';
+        selected.style.color = 'var(--text-muted)';
+        row.firstChild.appendChild(selected);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'reference-category-actions';
+      ['Edit', 'Delete'].forEach(actionName => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = actionName === 'Delete' ? 'btn btn-danger' : 'btn btn-outline';
+        button.textContent = actionName;
+        button.dataset.categoryAction = actionName.toLowerCase();
+        button.dataset.categoryName = categoryName;
+        actions.appendChild(button);
+      });
+
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+  }
+
+  function showNgIssueTypeFeedback(message, isError = false) {
+    const feedback = document.getElementById('ngIssueTypeFeedback');
+    feedback.className = isError ? 'alert alert-danger' : 'alert alert-success';
+    feedback.textContent = message;
+    feedback.style.display = 'block';
+  }
+
+  async function loadAdminNgIssueTypes(categoryName) {
+    const input = document.getElementById('newNgIssueType');
+    const addButton = document.getElementById('btnAddNgIssueType');
+    const saveButton = document.getElementById('btnSaveNgIssueTypes');
+    if (!categoryName) {
+      adminNgIssueCategory = '';
+      adminNgIssueTypes = [];
+      adminNgIssueTypesDirty = false;
+      adminNgIssueTypesLoaded = true;
+      input.value = '';
+      input.disabled = true;
+      addButton.disabled = true;
+      saveButton.disabled = true;
+      renderAdminNgIssueTypes();
+      return;
+    }
+
+    const categoryQuery = '?categoryName=' + encodeURIComponent(categoryName);
+    const issueTypes = await api('admin/category-issues' + categoryQuery);
+    adminNgIssueCategory = categoryName;
+    adminNgIssueTypes = issueTypes;
+    adminNgIssueTypesDirty = false;
+    adminNgIssueTypesLoaded = true;
+    input.value = '';
+    input.disabled = false;
+    addButton.disabled = false;
+    saveButton.disabled = false;
+    document.getElementById('ngIssueCategorySelect').value = categoryName;
+    document.getElementById('ngIssueTypeFeedback').style.display = 'none';
+    renderAdminNgIssueTypes();
+  }
+
+  function renderAdminNgIssueTypes() {
+    const list = document.getElementById('adminNgIssueTypesList');
+    list.innerHTML = '';
+    if (!adminNgIssueCategory) {
+      list.textContent = 'Create a category before adding issue types.';
+      return;
+    }
+    if (!adminNgIssueTypes.length) {
+      list.textContent = 'No issue types added for this category yet.';
+      return;
+    }
+
+    adminNgIssueTypes.forEach((issueType, index) => {
+      const row = document.createElement('div');
+      row.className = 'ng-issue-type-row';
+      const label = document.createElement('span');
+      label.textContent = issueType;
+      const actions = document.createElement('div');
+      actions.className = 'ng-issue-type-actions';
+      [
+        { action: 'edit', label: 'Edit' },
+        { action: 'remove', label: 'Remove' }
+      ].forEach(({ action, label: buttonLabel }) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-outline';
+        button.textContent = buttonLabel;
+        button.dataset.issueTypeAction = action;
+        button.dataset.issueTypeIndex = String(index);
+        actions.appendChild(button);
+      });
+      row.append(label, actions);
+      list.appendChild(row);
+    });
+  }
+
+  function addAdminNgIssueType() {
+    const input = document.getElementById('newNgIssueType');
+    const issueType = input.value.trim();
+    if (!issueType) {
+      showNgIssueTypeFeedback('Enter an NG issue type first.', true);
+      return;
+    }
+    if (issueType.length > 120) {
+      showNgIssueTypeFeedback('Issue types must be 120 characters or fewer.', true);
+      return;
+    }
+    if (adminNgIssueTypes.length >= 50) {
+      showNgIssueTypeFeedback('A category can have at most 50 issue types.', true);
+      return;
+    }
+    if (adminNgIssueTypes.some(existing => existing.toLowerCase() === issueType.toLowerCase())) {
+      showNgIssueTypeFeedback('That issue type is already in this category.', true);
+      return;
+    }
+
+    adminNgIssueTypes.push(issueType);
+    adminNgIssueTypesDirty = true;
+    input.value = '';
+    document.getElementById('ngIssueTypeFeedback').style.display = 'none';
+    renderAdminNgIssueTypes();
+  }
+
+  function removeAdminNgIssueType(event) {
+    const button = event.target.closest('button[data-issue-type-index]');
+    if (!button) return;
+    const index = Number(button.dataset.issueTypeIndex);
+    if (button.dataset.issueTypeAction === 'edit') {
+      const requestedIssueType = prompt('Edit NG issue type:', adminNgIssueTypes[index]);
+      if (requestedIssueType === null) return;
+      const issueType = requestedIssueType.trim();
+      if (!issueType) {
+        showNgIssueTypeFeedback('NG issue type cannot be empty.', true);
+        return;
+      }
+      if (issueType.length > 120) {
+        showNgIssueTypeFeedback('Issue types must be 120 characters or fewer.', true);
+        return;
+      }
+      if (adminNgIssueTypes.some((existing, currentIndex) =>
+        currentIndex !== index && existing.toLowerCase() === issueType.toLowerCase())) {
+        showNgIssueTypeFeedback('That issue type is already in this category.', true);
+        return;
+      }
+      adminNgIssueTypes[index] = issueType;
+    } else if (button.dataset.issueTypeAction === 'remove') {
+      adminNgIssueTypes.splice(index, 1);
+    } else {
+      return;
+    }
+    adminNgIssueTypesDirty = true;
+    renderAdminNgIssueTypes();
+  }
+
+  async function saveAdminNgIssueTypes() {
+    if (!adminNgIssueCategory) {
+      showNgIssueTypeFeedback('Select a category before configuring issue types.', true);
+      return false;
+    }
+
+    try {
+      const savedIssueTypes = await api('admin/category-issues', 'PUT', {
+        categoryName: adminNgIssueCategory,
+        issueTypes: adminNgIssueTypes
+      });
+      adminNgIssueTypes = savedIssueTypes;
+      adminNgIssueTypesDirty = false;
+      renderAdminNgIssueTypes();
+      showNgIssueTypeFeedback(`Saved ${savedIssueTypes.length} issue types for "${adminNgIssueCategory}".`);
+      return true;
+    } catch (e) {
+      showNgIssueTypeFeedback('Unable to save issue types: ' + e.message, true);
+      return false;
+    }
+  }
+
+  async function changeAdminNgIssueCategory(event) {
+    const categoryName = event.target.value;
+    if (categoryName === adminNgIssueCategory) return;
+    if (adminNgIssueTypesDirty &&
+        !confirm('Discard unsaved NG issue changes for "' + adminNgIssueCategory + '"?')) {
+      event.target.value = adminNgIssueCategory;
+      return;
+    }
+
+    try {
+      await loadAdminNgIssueTypes(categoryName);
+    } catch (e) {
+      event.target.value = adminNgIssueCategory;
+      showNgIssueTypeFeedback('Unable to load issue types: ' + e.message, true);
+    }
+  }
+
+  function showCategoryManagementFeedback(message, isError = false) {
+    const feedback = document.getElementById('categoryManagementFeedback');
+    feedback.className = isError ? 'alert alert-danger' : 'alert alert-success';
+    feedback.textContent = message;
+    feedback.style.display = 'block';
+  }
+
+  async function editReferenceCategory(currentCategoryName) {
+    const requestedName = prompt('Edit category name:', currentCategoryName);
+    if (requestedName === null) return;
+    const newCategoryName = requestedName.trim();
+    if (!newCategoryName || newCategoryName === currentCategoryName) return;
+
+    const editingSelectedCategory = selectedCategory === currentCategoryName;
+    const editingNgIssueCategory = adminNgIssueCategory === currentCategoryName;
+    if (((editingSelectedCategory && adminDraftDirty) ||
+        (editingNgIssueCategory && adminNgIssueTypesDirty)) &&
+        !confirm('Discard unsaved changes to this category before renaming it?')) return;
+
+    try {
+      await api('admin/categories', 'PUT', { currentCategoryName, newCategoryName });
+      if (editingSelectedCategory) {
+        selectedCategory = newCategoryName;
+        sessionStorage.setItem(CONFIG.STORAGE_KEYS.REFERENCE_CATEGORY, selectedCategory);
+      }
+      await loadReferenceCategories(
+        selectedCategory,
+        editingNgIssueCategory,
+        editingNgIssueCategory ? newCategoryName : ''
+      );
+      if (editingSelectedCategory) await loadMasterReferenceBank();
+      showCategoryManagementFeedback(`Category renamed to "${newCategoryName}".`);
+    } catch (e) {
+      showCategoryManagementFeedback('Unable to rename category: ' + e.message, true);
+    }
+  }
+
+  async function deleteReferenceCategory(categoryName) {
+    const deletingSelectedCategory = selectedCategory === categoryName;
+    const deletingNgIssueCategory = adminNgIssueCategory === categoryName;
+    const warning = ((deletingSelectedCategory && adminDraftDirty) ||
+      (deletingNgIssueCategory && adminNgIssueTypesDirty))
+      ? ' This will also discard its unsaved changes.'
+      : '';
+    if (!confirm(`Delete category "${categoryName}" and its saved images? Existing reports will be kept.${warning}`)) return;
+
+    try {
+      await api('admin/categories?categoryName=' + encodeURIComponent(categoryName), 'DELETE');
+      if (deletingSelectedCategory) {
+        selectedCategory = '';
+        sessionStorage.removeItem(CONFIG.STORAGE_KEYS.REFERENCE_CATEGORY);
+      }
+      if (deletingNgIssueCategory) adminNgIssueCategory = '';
+      await loadReferenceCategories(selectedCategory, deletingNgIssueCategory);
+      if (deletingSelectedCategory) await loadMasterReferenceBank();
+      showCategoryManagementFeedback(`Category "${categoryName}" deleted. Existing reports were kept.`);
+    } catch (e) {
+      showCategoryManagementFeedback('Unable to delete category: ' + e.message, true);
+    }
+  }
+
+  async function addReferenceCategory(event) {
+    event.preventDefault();
+    const input = document.getElementById('newCategoryName');
+    const categoryName = input.value.trim();
+    if (!categoryName) {
+      document.getElementById('categoryCreateFeedback').textContent = 'Enter a category name first.';
+      return;
+    }
+    if ((adminDraftDirty || adminNgIssueTypesDirty) &&
+        !confirm('Discard unsaved changes to the current category before adding another category?')) return;
+
+    try {
+      const result = await api('admin/categories', 'POST', { categoryName });
+      await loadReferenceCategories(result.categoryName, true, result.categoryName);
+      await loadMasterReferenceBank();
+      showReferenceWorkspace();
+      showSetupFeedback(`Category "${result.categoryName}" added. Upload and save its 30 images.`);
+    } catch (e) {
+      document.getElementById('categoryCreateFeedback').textContent = 'Unable to add category: ' + e.message;
+    }
+  }
+
+  async function changeReferenceCategory(event) {
+    const nextCategory = event.target.value;
+    if (nextCategory === selectedCategory) return;
+    if (adminDraftDirty && !confirm('Discard unsaved image changes to the current category?')) {
+      event.target.value = selectedCategory;
+      return;
+    }
+
+    selectedCategory = nextCategory;
+    sessionStorage.setItem(CONFIG.STORAGE_KEYS.REFERENCE_CATEGORY, selectedCategory);
+    document.getElementById('setupFeedbackAlert').style.display = 'none';
+    try {
+      await loadMasterReferenceBank();
+    } catch (e) {
+      showSetupFeedback('Unable to load category images: ' + e.message, true);
+    }
+  }
+
   async function loadMasterReferenceBank() {
-    const bank = await api('admin/bank');
+    if (!selectedCategory) {
+      adminDraftSlots = createEmptyAdminDraftSlots();
+      adminDraftDirty = false;
+      samples = [];
+      updateLoginReadinessUI();
+      renderAdminSetupGrid();
+      return;
+    }
+    const categoryQuery = '?categoryName=' + encodeURIComponent(selectedCategory);
+    const bank = await api('admin/category-bank' + categoryQuery);
     if (bank.length !== 0 && bank.length !== CONFIG.TOTAL_SAMPLES) {
       throw new Error('Saved reference bank must contain exactly 30 images.');
     }
@@ -856,6 +1731,9 @@
         ngDescription: sample.standard === 'NG' ? (sample.ngDescription || '') : ''
       }))
       : createEmptyAdminDraftSlots();
+    samples = bank;
+    adminDraftDirty = false;
+    updateLoginReadinessUI();
     renderAdminSetupGrid();
   }
 
@@ -906,6 +1784,7 @@
 
   function updateSlotStandard(index, newVal) {
     adminDraftSlots[index].standard = newVal;
+    adminDraftDirty = true;
     if (newVal !== 'NG') {
       adminDraftSlots[index].ngDescription = '';
     }
@@ -914,6 +1793,7 @@
 
   function updateSlotNgDescription(index, descText) {
     adminDraftSlots[index].ngDescription = descText;
+    adminDraftDirty = true;
   }
 
   function updateSetupQuotaBadges() {
@@ -970,6 +1850,7 @@
     try {
       const dataUrl = await compressImageFile(file);
       adminDraftSlots[slotIndex].imageData = dataUrl;
+      adminDraftDirty = true;
       renderAdminSetupGrid();
     } catch {
       alert('Failed to process selected image file.');
@@ -988,6 +1869,7 @@
         console.error('Error processing file:', files[i].name, err);
       }
     }
+    adminDraftDirty = true;
     event.target.value = '';
     renderAdminSetupGrid();
   }
@@ -995,6 +1877,7 @@
   function clearAdminDraft() {
     if (!confirm('Clear all 30 draft slots?')) return;
     adminDraftSlots = createEmptyAdminDraftSlots();
+    adminDraftDirty = true;
     document.getElementById('setupFeedbackAlert').style.display = 'none';
     renderAdminSetupGrid();
   }
@@ -1005,16 +1888,26 @@
     const ngCount = adminDraftSlots.filter(s => s.standard === 'NG').length;
 
     if (uploadedCount !== 30 || okCount !== 15 || ngCount !== 15) {
-      alert('Validation Error: Exactly 30 images (15 OK and 15 NG) are required.');
-      return;
+      showSetupFeedback('Save blocked: exactly 30 images (15 OK and 15 NG) are required for this category.', true);
+      return false;
     }
 
     try {
-      await ReferenceVault.saveToStorage(adminDraftSlots);
+      await ReferenceVault.saveToStorage(selectedCategory, adminDraftSlots);
+      adminDraftDirty = false;
+      samples = adminDraftSlots.map((slot, index) => ({
+        sampleId: index + 1,
+        label: `Sample #${String(index + 1).padStart(2, '0')}`,
+        imageData: slot.imageData,
+        standard: slot.standard,
+        ngDescription: slot.ngDescription
+      }));
       updateLoginReadinessUI();
-      showSetupFeedback('30 reference images saved and activated for operator assessments.');
+      showSetupFeedback(`30 reference images saved for "${selectedCategory}". Lock Admin to assess this category.`);
+      return true;
     } catch (e) {
       showSetupFeedback('Unable to save images: ' + e.message, true);
+      return false;
     }
   }
 
@@ -1050,6 +1943,7 @@
     }
 
     adminDraftSlots = generated;
+    adminDraftDirty = true;
     renderAdminSetupGrid();
     const alertBox = document.getElementById('setupFeedbackAlert');
     alertBox.textContent = '30 sample images (15 OK + 15 NG with editable defect remarks) generated. Click "Save Master Configuration" to activate.';
@@ -1179,13 +2073,15 @@
     const filtered = reports.filter(r => {
       const matchesText =
         r.operatorName.toLowerCase().includes(search) ||
-        r.operatorId.toLowerCase().includes(search);
+        r.operatorId.toLowerCase().includes(search) ||
+        (r.categoryName || 'Default').toLowerCase().includes(search) ||
+        (r.conductedBy || '').toLowerCase().includes(search);
       const matchesStatus = statusFilter === 'ALL' || r.overall.verdict === statusFilter;
       return matchesText && matchesStatus;
     });
 
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:20px;">No operator GRR assessment records found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--text-muted); padding:20px;">No operator GRR assessment records found.</td></tr>`;
       return;
     }
 
@@ -1197,6 +2093,8 @@
             <td>${new Date(r.completedAt).toLocaleString()}</td>
             <td><strong>${escapeHtml(r.operatorName)}</strong></td>
             <td>${escapeHtml(r.operatorId)}</td>
+            <td>${escapeHtml(r.categoryName || 'Default')}</td>
+            <td>${escapeHtml(r.conductedBy || '')}</td>
             <td>${r.trial1.accuracy.toFixed(1)}% (${r.trial1.correct}/30)</td>
             <td>${r.trial2.accuracy.toFixed(1)}% (${r.trial2.correct}/30)</td>
             <td><strong>${r.overall.overallAccuracy.toFixed(1)}%</strong> (${r.overall.totalCorrect}/60)</td>
@@ -1237,6 +2135,7 @@
 
     // Operator Login & Instructions
     document.getElementById('operatorLoginForm').addEventListener('submit', handleOperatorLogin);
+    document.getElementById('conductedByForm').addEventListener('submit', handleConductedBySubmit);
     document.getElementById('btnCancelToLogin').addEventListener('click', cancelToLogin);
     document.getElementById('btnStartTrial1').addEventListener('click', () => beginTrial(1));
     document.getElementById('btnStartTrial2').addEventListener('click', () => beginTrial(2));
@@ -1254,14 +2153,8 @@
     document.getElementById('btnDecisionOK').addEventListener('click', () => submitSampleDecision('OK'));
     document.getElementById('btnDecisionNG').addEventListener('click', openNgRemarkDrawer);
     document.getElementById('btnConfirmNg').addEventListener('click', () => confirmNgDecision(false));
-    document.getElementById('btnSkipNgDesc').addEventListener('click', () => confirmNgDecision(true));
+    document.getElementById('btnSkipNgIssueType').addEventListener('click', () => confirmNgDecision(true));
     document.getElementById('btnCancelNg').addEventListener('click', cancelNgRemarkDrawer);
-    document.getElementById('operatorNgDescInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        confirmNgDecision(false);
-      }
-    });
 
     // Report Actions
     document.getElementById('btnExportIndividualCSV').addEventListener('click', exportIndividualReportCSV);
@@ -1270,8 +2163,52 @@
     document.getElementById('filterMismatchesOnly').addEventListener('change', renderSampleComparisonTable);
 
     // Admin Auth & Credentials
-    document.getElementById('adminInitialSetupForm').addEventListener('submit', handleAdminInitialSetup);
     document.getElementById('adminLoginForm').addEventListener('submit', handleAdminLogin);
+    document.getElementById('superAdminLoginForm').addEventListener('submit', handleSuperAdminLogin);
+    document.getElementById('btnSuperAdminSignOut').addEventListener('click', handleSuperAdminSignOut);
+    document.querySelectorAll('[data-superadmin-panel]').forEach(button => {
+      button.addEventListener('click', () => showSuperAdminPanel(button.dataset.superadminPanel));
+    });
+    document.getElementById('btnToggleSuperAdminCreate').addEventListener('click', () => {
+      const form = document.getElementById('superAdminCreateForm');
+      setSuperAdminCreateFormVisible(form.style.display === 'none');
+    });
+    document.getElementById('superAdminCreateForm').addEventListener('submit', handleSuperAdminCreateAdmin);
+    document.getElementById('superAdminAdminTableBody').addEventListener('click', handleSuperAdminAdminAction);
+    document.getElementById('superAdminCredentialsForm').addEventListener('submit', handleSuperAdminCredentialsUpdate);
+    document.getElementById('superAdminReportSearch').addEventListener('input', renderSuperAdminReports);
+    document.getElementById('superAdminReportAdminFilter').addEventListener('change', renderSuperAdminReports);
+    document.getElementById('superAdminReportResultFilter').addEventListener('change', renderSuperAdminReports);
+    document.getElementById('superAdminReportSort').addEventListener('change', renderSuperAdminReports);
+    document.getElementById('btnExportSuperAdminReports').addEventListener('click', exportSuperAdminReportsCSV);
+    document.getElementById('superAdminReportTableBody').addEventListener('click', event => {
+      const button = event.target.closest('.btn-superadmin-view-report');
+      if (button) openSuperAdminReport(button.dataset.reportId);
+    });
+    window.addEventListener('pagehide', () => {
+      const token = sessionStorage.getItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION);
+      if (!token) return;
+      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION);
+      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.SUPERADMIN_USERNAME);
+      document.getElementById('superAdminCreateForm').reset();
+      setSuperAdminCreateFormVisible(false);
+      document.getElementById('superAdminCredentialsForm').reset();
+      fetch('/api/superadmin/logout', {
+        method: 'POST',
+        headers: { 'X-SuperAdmin-Session': token },
+        keepalive: true
+      }).then(response => {
+        if (!response.ok && response.status !== 401) {
+          console.error('Unable to revoke SuperAdmin session during page exit:', response.status);
+        }
+      }).catch(error => console.error('Unable to revoke SuperAdmin session during page exit:', error));
+    });
+    window.addEventListener('pageshow', () => {
+      const superAdminView = document.getElementById('view-superadmin');
+      if (superAdminView.classList.contains('active') && !sessionStorage.getItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION)) {
+        showSuperAdminLogin();
+      }
+    });
     document.querySelectorAll('.btn-back-operator').forEach(btn => {
       btn.addEventListener('click', () => switchTab('operator'));
     });
@@ -1279,14 +2216,35 @@
       btn.addEventListener('click', lockAdminSession);
     });
     document.getElementById('btnToggleCredPanel').addEventListener('click', toggleCredentialUpdatePanel);
+    document.getElementById('btnToggleCategoryPanel').addEventListener('click', toggleCategoryCreatePanel);
+    document.getElementById('btnToggleNgIssuesPanel').addEventListener('click', toggleNgIssuesPanel);
     document.getElementById('btnCloseCredPanel').addEventListener('click', showReferenceWorkspace);
+    document.getElementById('btnCloseCategoryPanel').addEventListener('click', showReferenceWorkspace);
+    document.getElementById('newCategoryForm').addEventListener('submit', addReferenceCategory);
     document.getElementById('adminUpdateCredsForm').addEventListener('submit', handleAdminUpdateCredentials);
+    document.getElementById('referenceCategoryList').addEventListener('click', event => {
+      const button = event.target.closest('button[data-category-action]');
+      if (!button) return;
+      if (button.dataset.categoryAction === 'edit') editReferenceCategory(button.dataset.categoryName);
+      if (button.dataset.categoryAction === 'delete') deleteReferenceCategory(button.dataset.categoryName);
+    });
 
     // Admin Reference Setup Actions
     document.getElementById('btnLoadDemoData').addEventListener('click', () => {
       showReferenceWorkspace();
       loadDemoPCBDataset();
     });
+    document.getElementById('referenceCategorySelect').addEventListener('change', changeReferenceCategory);
+    document.getElementById('ngIssueCategorySelect').addEventListener('change', changeAdminNgIssueCategory);
+    document.getElementById('btnAddNgIssueType').addEventListener('click', addAdminNgIssueType);
+    document.getElementById('newNgIssueType').addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addAdminNgIssueType();
+      }
+    });
+    document.getElementById('adminNgIssueTypesList').addEventListener('click', removeAdminNgIssueType);
+    document.getElementById('btnSaveNgIssueTypes').addEventListener('click', saveAdminNgIssueTypes);
     document.getElementById('btnClearAdminDraft').addEventListener('click', () => {
       showReferenceWorkspace();
       clearAdminDraft();
@@ -1325,9 +2283,12 @@
 
   window.addEventListener('DOMContentLoaded', async () => {
     await isolateClonedTabState();
+    const signOutError = await clearSuperAdminSession(false);
+    if (signOutError) console.error('Unable to revoke SuperAdmin session during page startup:', signOutError);
     bindAllEvents();
     try { await refresh(); } catch(e) { alert(e.message); }
     renderAdminSetupGrid();
+    updateAssessmentCategoryNotice();
     updateLoginReadinessUI();
     checkForInterruptedSession();
   });
