@@ -10,10 +10,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("digital-grr-local-superadmin-bootstrap")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("GRR")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+21dcfb1892de10b4dbb5fcb32ce1155263cb61e1")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b8afbb24f850ef5cffa4b233d8dbb77422eac61e")]
 [assembly: System.Reflection.AssemblyProductAttribute("GRR")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GRR")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

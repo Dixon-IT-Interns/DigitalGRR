@@ -550,6 +550,236 @@ main {
   margin-bottom: 18px;
 }
 
+.reference-category-select {
+  width: 170px;
+  min-width: 170px;
+  flex: 0 0 170px;
+}
+
+.reference-toolbar-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .reference-toolbar-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.reference-category-management {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.reference-category-management-header h3 {
+  color: var(--primary);
+  font-size: 1rem;
+}
+
+.reference-category-management-header p {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  margin-top: 2px;
+}
+
+.reference-category-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.reference-category-empty {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  padding: 10px 0;
+}
+
+.reference-category-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.reference-category-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ng-issue-type-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.ng-issue-type-entry .form-control {
+  width: 100%;
+  min-width: 0;
+}
+
+.ng-issue-type-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.ng-issue-type-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-main);
+}
+
+.ng-issue-type-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ng-issue-type-save {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.superadmin-section {
+  margin-top: 16px;
+}
+
+.superadmin-section > .card-header {
+  margin-bottom: 12px;
+}
+
+.superadmin-section h3 {
+  color: var(--primary);
+  font-size: 1.05rem;
+}
+
+.superadmin-section-description {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  margin-top: 2px;
+}
+
+.superadmin-panel-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.superadmin-panel-tabs .btn.active {
+  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.superadmin-list-heading {
+  color: var(--primary);
+  font-size: 0.95rem;
+  margin: 18px 0 8px;
+}
+
+.superadmin-create-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.superadmin-create-panel {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin: 12px 0 18px;
+  padding: 16px;
+  background: #e0f2fe;
+  border: 1px solid #7dd3fc;
+  border-left: 4px solid #0284c7;
+  border-radius: 6px;
+}
+
+.superadmin-create-panel .btn {
+  align-self: end;
+}
+
+.superadmin-create-form label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.superadmin-admin-edit-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(140px, 1fr));
+  gap: 8px;
+  min-width: 320px;
+}
+
+.superadmin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.superadmin-row-actions .btn {
+  padding: 7px 12px;
+  font-size: 0.82rem;
+}
+
+.superadmin-report-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.superadmin-report-count {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+@media (max-width: 600px) {
+  .reference-category-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 850px) {
+  .superadmin-report-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .superadmin-report-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .superadmin-admin-edit-fields {
+    min-width: 280px;
+    grid-template-columns: 1fr;
+  }
+}
+
 .quota-pills {
   display: flex;
   gap: 10px;
