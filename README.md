@@ -10,6 +10,8 @@ dotnet run --urls http://localhost:5000
 ```
 Open http://localhost:5000 in Chrome or Edge. Do not double-click index.html. The frontend and API share the same origin. Run Database/Setup.sql in SSMS before starting the application. For an existing installation, stop the app, run the updated script, grant the app account access to the new tables, then restart; the app migrates existing dbo.GrrStore data on startup. The app account needs SELECT, INSERT, UPDATE and DELETE on the GRR tables and SELECT on dbo.GrrStore for the one-time migration. Edit appsettings.json to match your SQL Server instance (default: localhost with Windows Authentication). For SQL authentication use the ConnectionStrings__GRR environment variable; do not commit passwords. Provision the initial SuperAdmin using the instructions below, then create admin accounts from the SuperAdmin console. Create a category and configure its 30 samples before locking Admin and running operator trials. Unsaved image drafts are saved automatically when locking Admin if they contain exactly 30 images (15 OK + 15 NG); incomplete drafts prevent the switch. Existing browser-only reference banks and reports are not imported.
 
+Reference images are stored under `wwwroot/uploads/reference/{CategoryId}/` inside the project/deployment. SQL Server stores each relative image URL (for example `/uploads/reference/2/sample-01.jpg`) in `dbo.CategorySamples.ImageData`, not the full base64 payload.
+
 ## API
 GET /api/status and /api/samples: readiness and images without answer keys; samples use the category bound to the assessment context.
 POST /api/admin/login and /api/admin/logout: per-tab admin authentication.
