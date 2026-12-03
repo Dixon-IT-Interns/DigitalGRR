@@ -733,6 +733,53 @@ main {
   min-width: 320px;
 }
 
+.password-field {
+  position: relative;
+  min-width: 0;
+}
+
+.password-field .form-control {
+  padding-right: 40px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.password-toggle:hover {
+  color: var(--primary);
+  background: #f1f5f9;
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.password-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .superadmin-row-actions {
   display: flex;
   flex-wrap: wrap;
@@ -746,7 +793,7 @@ main {
 
 .superadmin-report-filters {
   display: grid;
-  grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(150px, 1fr));
+  grid-template-columns: minmax(200px, 2fr) repeat(4, minmax(120px, 1fr));
   gap: 10px;
   margin-bottom: 12px;
 }
@@ -754,6 +801,24 @@ main {
 .superadmin-report-count {
   color: var(--text-muted);
   font-size: 0.84rem;
+}
+
+.report-age-countdown {
+  display: inline-block;
+  margin-left: 6px;
+  color: #15803d;
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.report-age-countdown.is-warning {
+  color: #b45309;
+}
+
+.report-age-countdown.is-danger {
+  color: #b91c1c;
 }
 
 @media (max-width: 600px) {
@@ -1018,11 +1083,16 @@ tr.row-mismatch {
 }
 
 @media print {
+  @page {
+    margin: 0;
+  }
+
   header, nav, .no-print {
     display: none !important;
   }
   body {
     background: #fff;
+    padding: 8mm;
   }
   main {
     margin: 0;
