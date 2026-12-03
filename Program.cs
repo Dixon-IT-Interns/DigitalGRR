@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Encodings.Web;
 using Microsoft.Extensions.Options;
 using System.Data;
+using System.Globalization;
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddUserSecrets<Program>(optional: true);
 builder.Configuration.AddEnvironmentVariables();
@@ -23,6 +24,7 @@ builder.Services.AddAuthorization(options => options.AddPolicy("SuperAdminOnly",
 var app = builder.Build();
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 var gate = new object();
+var uploadRoot=Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath,"wwwroot"),"uploads","reference");
 string? Read(string key)
 {
     using var c=new SqlConnection(cs); c.Open();
@@ -95,12 +97,41 @@ void ReplaceSamples(SqlConnection c,string categoryName,Sample[] samples)
     using(var delete=c.CreateCommand()){delete.Transaction=t;delete.CommandText="DELETE FROM dbo.CategorySamples WHERE CategoryId=@id";delete.Parameters.Add("@id",SqlDbType.Int).Value=categoryId;delete.ExecuteNonQuery();}
     foreach(var sample in samples)
     {
+        var imagePath=SaveReferenceImage(categoryId,sample.SampleId,sample.ImageData);
         using var insert=c.CreateCommand(); insert.Transaction=t; insert.CommandText="INSERT INTO dbo.CategorySamples(CategoryId,SampleId,Label,ImageData,Standard,NgDescription) VALUES(@categoryId,@sampleId,@label,@image,@standard,@description)";
         insert.Parameters.Add("@categoryId",SqlDbType.Int).Value=categoryId; insert.Parameters.Add("@sampleId",SqlDbType.Int).Value=sample.SampleId;
-        insert.Parameters.Add("@label",SqlDbType.NVarChar,100).Value=sample.Label; insert.Parameters.Add("@image",SqlDbType.NVarChar,-1).Value=sample.ImageData;
+        insert.Parameters.Add("@label",SqlDbType.NVarChar,100).Value=sample.Label; insert.Parameters.Add("@image",SqlDbType.NVarChar,-1).Value=imagePath;
         insert.Parameters.Add("@standard",SqlDbType.NVarChar,2).Value=sample.Standard; insert.Parameters.Add("@description",SqlDbType.NVarChar,-1).Value=sample.NgDescription??string.Empty; insert.ExecuteNonQuery();
     }
     t.Commit();
+}
+string SaveReferenceImage(int categoryId,int sampleId,string imageData)
+{
+    if(imageData.StartsWith("/uploads/reference/",StringComparison.OrdinalIgnoreCase))return imageData;
+    if(!imageData.StartsWith("data:image/",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("A valid image is required.");
+    var comma=imageData.IndexOf(',');
+    if(comma<0)throw new InvalidOperationException("A valid image data URL is required.");
+    var header=imageData[..comma];
+    var extension=header switch
+    {
+        var h when h.Contains("jpeg",StringComparison.OrdinalIgnoreCase)||h.Contains("jpg",StringComparison.OrdinalIgnoreCase)=>".jpg",
+        var h when h.Contains("png",StringComparison.OrdinalIgnoreCase)=>".png",
+        var h when h.Contains("webp",StringComparison.OrdinalIgnoreCase)=>".webp",
+        var h when h.Contains("gif",StringComparison.OrdinalIgnoreCase)=>".gif",
+        _=>throw new InvalidOperationException("Unsupported image format.")
+    };
+    var bytes=Convert.FromBase64String(imageData[(comma+1)..]);
+    if(bytes.Length==0)throw new InvalidOperationException("The selected image is empty.");
+    var categoryFolder=Path.Combine(uploadRoot,categoryId.ToString(CultureInfo.InvariantCulture));
+    Directory.CreateDirectory(categoryFolder);
+    var fileName=$"sample-{sampleId:D2}{extension}";
+    var filePath=Path.Combine(categoryFolder,fileName);
+    File.WriteAllBytes(filePath,bytes);
+    foreach(var stale in Directory.GetFiles(categoryFolder,$"sample-{sampleId:D2}.*"))
+    {
+        if(!string.Equals(stale,filePath,StringComparison.OrdinalIgnoreCase))File.Delete(stale);
+    }
+    return $"/uploads/reference/{categoryId}/{fileName}";
 }
 string[] ReadIssueTypes(SqlConnection c,string categoryName)
 {
@@ -248,7 +279,7 @@ void MigrateLegacyStore()
 }
 string CategoryBankKey(string categoryName) => "categorybank:"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(categoryName.Trim().ToUpperInvariant())));
 string CategoryIssueTypesKey(string categoryName) => "categoryissues:"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(categoryName.Trim().ToUpperInvariant())));
-bool ValidBank(Sample[]? samples) => samples is { Length: 30 } && !samples.Any(s=>s is null) && samples.Count(s=>s.Standard=="OK")==15 && samples.Count(s=>s.Standard=="NG")==15 && samples.All(s=>!string.IsNullOrWhiteSpace(s.ImageData)&&s.ImageData.StartsWith("data:image/"));
+bool ValidBank(Sample[]? samples) => samples is { Length: 30 } && !samples.Any(s=>s is null) && samples.Count(s=>s.Standard=="OK")==15 && samples.Count(s=>s.Standard=="NG")==15 && samples.All(s=>!string.IsNullOrWhiteSpace(s.ImageData)&&(s.ImageData.StartsWith("data:image/",StringComparison.OrdinalIgnoreCase)||s.ImageData.StartsWith("/uploads/reference/",StringComparison.OrdinalIgnoreCase)));
 Sample[] NormalizeBank(Sample[] samples) => samples.Select((s,i)=>s with {SampleId=i+1,Label=$"Sample #{i+1:00}"}).ToArray();
 string[] ReadReferenceCategories()
 {

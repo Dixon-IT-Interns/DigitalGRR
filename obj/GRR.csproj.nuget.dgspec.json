@@ -1,25 +1,31 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\ayath\\Downloads\\GRR\\DigitalGRR\\GRR.csproj": {}
+    "C:\\Users\\HP\\OneDrive\\Desktop\\digital\\DigitalGRR\\GRR.csproj": {}
   },
   "projects": {
-    "C:\\Users\\ayath\\Downloads\\GRR\\DigitalGRR\\GRR.csproj": {
+    "C:\\Users\\HP\\OneDrive\\Desktop\\digital\\DigitalGRR\\GRR.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\ayath\\Downloads\\GRR\\DigitalGRR\\GRR.csproj",
+        "projectUniqueName": "C:\\Users\\HP\\OneDrive\\Desktop\\digital\\DigitalGRR\\GRR.csproj",
         "projectName": "GRR",
-        "projectPath": "C:\\Users\\ayath\\Downloads\\GRR\\DigitalGRR\\GRR.csproj",
-        "packagesPath": "C:\\Users\\ayath\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\ayath\\Downloads\\GRR\\DigitalGRR\\obj\\",
+        "projectPath": "C:\\Users\\HP\\OneDrive\\Desktop\\digital\\DigitalGRR\\GRR.csproj",
+        "packagesPath": "C:\\Users\\HP\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\HP\\OneDrive\\Desktop\\digital\\DigitalGRR\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "C:\\Users\\ayath\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\HP\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -62,6 +68,24 @@
           ],
           "assetTargetFallback": true,
           "warn": true,
+          "downloadDependencies": [
+            {
+              "name": "Microsoft.AspNetCore.App.Ref",
+              "version": "[8.0.31, 8.0.31]"
+            },
+            {
+              "name": "Microsoft.NETCore.App.Host.win-x64",
+              "version": "[8.0.31, 8.0.31]"
+            },
+            {
+              "name": "Microsoft.NETCore.App.Ref",
+              "version": "[8.0.31, 8.0.31]"
+            },
+            {
+              "name": "Microsoft.WindowsDesktop.App.Ref",
+              "version": "[8.0.31, 8.0.31]"
+            }
+          ],
           "frameworkReferences": {
             "Microsoft.AspNetCore.App": {
               "privateAssets": "none"
