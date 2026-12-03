@@ -374,7 +374,12 @@
             ${isEditing ? `
               <div class="superadmin-admin-edit-fields">
                 <input type="text" class="form-control superadmin-admin-username" value="${escapeHtml(admin.username)}" maxlength="200" aria-label="Admin username" />
-                <input type="password" class="form-control superadmin-admin-password" minlength="8" placeholder="New password (optional)" aria-label="New admin password" autocomplete="new-password" />
+                <div class="password-field">
+                  <input type="password" class="form-control superadmin-admin-password" minlength="8" placeholder="New password (optional)" aria-label="New admin password" autocomplete="new-password" />
+                  <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" title="Show password">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
               </div>
             ` : `<strong>${escapeHtml(admin.username)}</strong>`}
           </td>
@@ -406,15 +411,27 @@
     return superAdminAdmins.find(admin => admin.id === report.adminId)?.username || 'Deleted admin';
   }
 
+  function getReportDueStatus(completedAtValue) {
+    const completedAt = Date.parse(completedAtValue);
+    if (!Number.isFinite(completedAt)) return { daysLeft: null, color: 'unknown' };
+
+    const daysElapsed = Math.max(0, Math.floor((Date.now() - completedAt) / (24 * 60 * 60 * 1000)));
+    const daysLeft = Math.max(0, 90 - daysElapsed);
+    const color = daysLeft < 5 ? 'red' : daysLeft < 10 ? 'yellow' : 'green';
+    return { daysLeft, color };
+  }
+
   function renderSuperAdminReports() {
     const tbody = document.getElementById('superAdminReportTableBody');
     const search = document.getElementById('superAdminReportSearch').value.trim().toLowerCase();
     const adminFilter = document.getElementById('superAdminReportAdminFilter').value;
     const resultFilter = document.getElementById('superAdminReportResultFilter').value;
+    const dueFilter = document.getElementById('superAdminReportDueFilter').value;
     const sortOrder = document.getElementById('superAdminReportSort').value;
     const filtered = superAdminReports.filter(report => {
       if (adminFilter !== 'ALL' && report.adminId !== adminFilter) return false;
       if (resultFilter !== 'ALL' && report.overall?.verdict !== resultFilter) return false;
+      if (dueFilter !== 'ALL' && getReportDueStatus(report.completedAt).color !== dueFilter) return false;
       const fields = [
         getSuperAdminNameForReport(report),
         report.operatorName,
@@ -435,12 +452,17 @@
       `Showing ${filtered.length} of ${superAdminReports.length} reports`;
 
     if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; color:var(--text-muted); padding:20px;">No assessment reports found.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; color:var(--text-muted); padding:20px;">No assessment reports found.</td></tr>';
       return;
     }
 
     tbody.innerHTML = filtered.map(report => {
       const isPass = report.overall.verdict === 'PASS';
+      const dueStatus = getReportDueStatus(report.completedAt);
+      const countdownClass = dueStatus.color === 'red' ? ' is-danger' : dueStatus.color === 'yellow' ? ' is-warning' : '';
+      const countdown = dueStatus.daysLeft === null
+        ? 'Unknown'
+        : `${dueStatus.daysLeft} day${dueStatus.daysLeft === 1 ? '' : 's'} left`;
       return `
         <tr>
           <td>${new Date(report.completedAt).toLocaleString()}</td>
@@ -454,6 +476,7 @@
           <td>${report.overall.overallAccuracy.toFixed(1)}%</td>
           <td><span class="badge ${isPass ? 'badge-ok' : 'badge-ng'}">${report.overall.verdict}</span></td>
           <td><button type="button" class="btn btn-outline btn-superadmin-view-report" data-report-id="${escapeHtml(report.reportId)}">View</button></td>
+          <td><span class="report-age-countdown${countdownClass}" aria-label="${countdown}" title="${countdown}">${countdown}</span></td>
         </tr>
       `;
     }).join('');
@@ -473,6 +496,17 @@
     } catch (e) {
       showSuperAdminFeedback('superAdminAdminFeedback', 'Unable to create admin: ' + e.message, true);
     }
+  }
+
+  function togglePasswordVisibility(button) {
+    const input = button.closest('.password-field').querySelector('input');
+    const isVisible = input.type === 'password';
+    input.type = isVisible ? 'text' : 'password';
+    button.setAttribute('aria-label', isVisible ? 'Hide password' : 'Show password');
+    button.title = isVisible ? 'Hide password' : 'Show password';
+    button.innerHTML = isVisible
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4-.8"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   }
 
   async function handleSuperAdminAdminAction(event) {
@@ -2122,6 +2156,11 @@
   async function clearAllStoredReports(){if(!confirm('Delete all reports?'))return;try{await api('admin/reports','DELETE');reports=[];renderAdminReportsTable();}catch(e){alert(e.message);}}
 
   function bindAllEvents() {
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button[data-password-toggle]');
+      if (button) togglePasswordVisibility(button);
+    });
+
     // Top Navigation buttons
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2179,6 +2218,7 @@
     document.getElementById('superAdminReportSearch').addEventListener('input', renderSuperAdminReports);
     document.getElementById('superAdminReportAdminFilter').addEventListener('change', renderSuperAdminReports);
     document.getElementById('superAdminReportResultFilter').addEventListener('change', renderSuperAdminReports);
+    document.getElementById('superAdminReportDueFilter').addEventListener('change', renderSuperAdminReports);
     document.getElementById('superAdminReportSort').addEventListener('change', renderSuperAdminReports);
     document.getElementById('btnExportSuperAdminReports').addEventListener('click', exportSuperAdminReportsCSV);
     document.getElementById('superAdminReportTableBody').addEventListener('click', event => {

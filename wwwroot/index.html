@@ -33,7 +33,12 @@
         </div>
         <div class="form-group">
           <label for="superAdminLoginPassword">Password</label>
-          <input type="password" id="superAdminLoginPassword" class="form-control" autocomplete="current-password" required />
+          <div class="password-field">
+            <input type="password" id="superAdminLoginPassword" class="form-control" autocomplete="current-password" required />
+            <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" title="Show password">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
         <div id="superAdminLoginFeedback" class="alert alert-danger" style="display:none;"></div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
@@ -69,7 +74,12 @@
           </div>
           <div>
             <label for="superAdminNewAdminPassword">Initial password</label>
-            <input type="password" id="superAdminNewAdminPassword" class="form-control" minlength="8" required autocomplete="new-password" />
+            <div class="password-field">
+              <input type="password" id="superAdminNewAdminPassword" class="form-control" minlength="8" required autocomplete="new-password" />
+              <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" title="Show password">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
           <button type="submit" class="btn btn-success">Create Admin</button>
         </form>
@@ -101,6 +111,12 @@
             <option value="PASS">PASS</option>
             <option value="FAIL">FAIL</option>
           </select>
+          <select id="superAdminReportDueFilter" class="form-control" aria-label="Filter reports by due days color">
+            <option value="ALL">All Due Days</option>
+            <option value="green">Green</option>
+            <option value="yellow">Yellow</option>
+            <option value="red">Red</option>
+          </select>
           <select id="superAdminReportSort" class="form-control" aria-label="Sort reports">
             <option value="date-desc">Newest first</option>
             <option value="date-asc">Oldest first</option>
@@ -111,7 +127,7 @@
         <div class="table-responsive">
           <table>
             <thead>
-              <tr><th>Date &amp; Time</th><th>Admin</th><th>Employee</th><th>Employee ID</th><th>Category</th><th>Conducted By</th><th>Trial 1</th><th>Trial 2</th><th>Overall</th><th>Result</th><th>Action</th></tr>
+              <tr><th>Date &amp; Time</th><th>Admin</th><th>Employee</th><th>Employee ID</th><th>Category</th><th>Conducted By</th><th>Trial 1</th><th>Trial 2</th><th>Overall</th><th>Result</th><th>Action</th><th>Due Days</th></tr>
             </thead>
             <tbody id="superAdminReportTableBody"></tbody>
           </table>
@@ -123,7 +139,12 @@
         <form id="superAdminCredentialsForm" class="superadmin-create-form">
           <div>
             <label for="superAdminCurrentPassword">Current password</label>
-            <input type="password" id="superAdminCurrentPassword" class="form-control" required autocomplete="current-password" />
+            <div class="password-field">
+              <input type="password" id="superAdminCurrentPassword" class="form-control" required autocomplete="current-password" />
+              <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" title="Show password">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
           <div>
             <label for="superAdminUpdatedUsername">New username</label>
@@ -131,7 +152,12 @@
           </div>
           <div>
             <label for="superAdminUpdatedPassword">New password</label>
-            <input type="password" id="superAdminUpdatedPassword" class="form-control" minlength="8" required autocomplete="new-password" />
+            <div class="password-field">
+              <input type="password" id="superAdminUpdatedPassword" class="form-control" minlength="8" required autocomplete="new-password" />
+              <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" title="Show password">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
           <button type="submit" class="btn btn-primary">Update Credentials</button>
         </form>
@@ -498,7 +524,12 @@
           </div>
           <div class="form-group">
             <label for="loginAdminPass">Admin Password *</label>
-            <input type="password" id="loginAdminPass" class="form-control" placeholder="Enter Admin Password" required autocomplete="current-password" />
+            <div class="password-field">
+              <input type="password" id="loginAdminPass" class="form-control" placeholder="Enter Admin Password" required autocomplete="current-password" />
+              <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" title="Show password">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
           <div id="loginAdminError" class="alert alert-danger" style="display:none;"></div>
           <div style="display:flex; gap:10px;">
@@ -568,7 +599,12 @@
           <form id="adminUpdateCredsForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; align-items:end;">
             <div>
               <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">Current Password *</label>
-              <input type="password" id="updCurrPass" class="form-control" style="padding:7px 10px;" required />
+              <div class="password-field">
+                <input type="password" id="updCurrPass" class="form-control" style="padding:7px 40px 7px 10px;" required />
+                <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" title="Show password">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
             </div>
             <div>
               <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">New Admin Username *</label>
@@ -576,7 +612,12 @@
             </div>
             <div>
               <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">New Password *</label>
-              <input type="password" id="updNewPass" class="form-control" style="padding:7px 10px;" minlength="8" required />
+              <div class="password-field">
+                <input type="password" id="updNewPass" class="form-control" style="padding:7px 40px 7px 10px;" minlength="8" required />
+                <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" title="Show password">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
             </div>
             <div>
               <button type="submit" class="btn btn-primary" style="width:100%; padding:8px 12px;">Update Credentials</button>
