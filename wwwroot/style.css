@@ -791,6 +791,31 @@ main {
   font-size: 0.82rem;
 }
 
+.superadmin-report-actions {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.superadmin-report-actions .btn-superadmin-delete-report {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.superadmin-report-actions .btn-superadmin-delete-report svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .superadmin-report-filters {
   display: grid;
   grid-template-columns: minmax(200px, 2fr) repeat(4, minmax(120px, 1fr));
