@@ -475,7 +475,14 @@
           <td>${report.trial2.accuracy.toFixed(1)}% (${report.trial2.correct}/30)</td>
           <td>${report.overall.overallAccuracy.toFixed(1)}%</td>
           <td><span class="badge ${isPass ? 'badge-ok' : 'badge-ng'}">${report.overall.verdict}</span></td>
-          <td><button type="button" class="btn btn-outline btn-superadmin-view-report" data-report-id="${escapeHtml(report.reportId)}">View</button></td>
+          <td>
+            <div class="superadmin-row-actions superadmin-report-actions">
+              <button type="button" class="btn btn-outline btn-superadmin-view-report" data-report-id="${escapeHtml(report.reportId)}">View</button>
+              <button type="button" class="btn btn-danger btn-superadmin-delete-report" data-report-id="${escapeHtml(report.reportId)}" aria-label="Delete report" title="Delete report">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m3 0-.9 14H5.9L5 6m4 4v6m6-6v6"/></svg>
+              </button>
+            </div>
+          </td>
           <td><span class="report-age-countdown${countdownClass}" aria-label="${countdown}" title="${countdown}">${countdown}</span></td>
         </tr>
       `;
@@ -571,6 +578,30 @@
     if (!report) return;
     renderIndividualReport(report);
     showOnlySection('view-report');
+  }
+
+  async function handleSuperAdminReportAction(event) {
+    const button = event.target.closest('button[data-report-id]');
+    if (!button) return;
+
+    const reportId = button.dataset.reportId;
+    if (button.classList.contains('btn-superadmin-view-report')) {
+      openSuperAdminReport(reportId);
+      return;
+    }
+    if (!button.classList.contains('btn-superadmin-delete-report')) return;
+
+    const report = superAdminReports.find(item => item.reportId === reportId);
+    if (!report || !confirm(`Delete the report for "${report.operatorName}" (${report.operatorId})? This cannot be undone.`)) return;
+
+    try {
+      await api('superadmin/reports/' + encodeURIComponent(reportId), 'DELETE');
+      superAdminReports = superAdminReports.filter(item => item.reportId !== reportId);
+      renderSuperAdminReports();
+      showSuperAdminFeedback('superAdminReportFeedback', 'Report deleted.');
+    } catch (e) {
+      showSuperAdminFeedback('superAdminReportFeedback', 'Unable to delete report: ' + e.message, true);
+    }
   }
 
   async function endAdminSession() {
@@ -819,6 +850,7 @@
   }
 
   /* ==================== OPERATOR LOGIN & ASSESSMENT FLOW ==================== */
+  
   async function handleOperatorLogin(event) {
     event.preventDefault();
     if (!ReferenceVault.isConfigured()) {
@@ -2221,10 +2253,7 @@
     document.getElementById('superAdminReportDueFilter').addEventListener('change', renderSuperAdminReports);
     document.getElementById('superAdminReportSort').addEventListener('change', renderSuperAdminReports);
     document.getElementById('btnExportSuperAdminReports').addEventListener('click', exportSuperAdminReportsCSV);
-    document.getElementById('superAdminReportTableBody').addEventListener('click', event => {
-      const button = event.target.closest('.btn-superadmin-view-report');
-      if (button) openSuperAdminReport(button.dataset.reportId);
-    });
+    document.getElementById('superAdminReportTableBody').addEventListener('click', handleSuperAdminReportAction);
     window.addEventListener('pagehide', () => {
       const token = sessionStorage.getItem(CONFIG.STORAGE_KEYS.SUPERADMIN_SESSION);
       if (!token) return;
