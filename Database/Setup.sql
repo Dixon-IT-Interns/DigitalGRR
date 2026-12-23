@@ -28,10 +28,34 @@ IF OBJECT_ID(N'dbo.Categories', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Categories (
         CategoryId INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
-        Name NVARCHAR(100) COLLATE Latin1_General_100_CI_AS NOT NULL UNIQUE,
-        IsSystem BIT NOT NULL CONSTRAINT DF_Categories_IsSystem DEFAULT (0)
+        Name NVARCHAR(100) COLLATE Latin1_General_100_CI_AS NOT NULL,
+        IsSystem BIT NOT NULL CONSTRAINT DF_Categories_IsSystem DEFAULT (0),
+        AdminId NVARCHAR(32) NULL,
+        CONSTRAINT FK_Categories_Admins FOREIGN KEY (AdminId)
+            REFERENCES dbo.Admins(AdminId)
     );
 END;
+GO
+
+IF COL_LENGTH(N'dbo.Categories', N'AdminId') IS NULL
+    ALTER TABLE dbo.Categories ADD AdminId NVARCHAR(32) NULL;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.foreign_keys
+    WHERE name = N'FK_Categories_Admins' AND parent_object_id = OBJECT_ID(N'dbo.Categories')
+)
+    ALTER TABLE dbo.Categories ADD CONSTRAINT FK_Categories_Admins FOREIGN KEY (AdminId)
+        REFERENCES dbo.Admins(AdminId);
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'dbo.Categories') AND name = N'UX_Categories_AdminId_Name'
+)
+    CREATE UNIQUE INDEX UX_Categories_AdminId_Name
+        ON dbo.Categories(AdminId, Name)
+        WHERE AdminId IS NOT NULL;
 GO
 
 IF OBJECT_ID(N'dbo.CategorySamples', N'U') IS NULL

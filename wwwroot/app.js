@@ -100,7 +100,7 @@
   async function refresh() {
     const status = await api('status');
     assessmentCategory = status.categoryName || 'Default';
-    samples = await api('samples');
+    samples = status.categoryName ? await api('samples') : [];
     assessmentIssueTypes = status.categoryName ? await api('assessment-issues') : [];
     renderOperatorNgIssueOptions();
     return status;
@@ -195,6 +195,16 @@
       const signOutError = await clearSuperAdminSession(false);
       if (signOutError) alert('Signed out in this tab, but the server could not confirm token revocation: ' + signOutError);
     }
+    if (tabName === 'superadmin' &&
+        (sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION) ||
+         sessionStorage.getItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER))) {
+      try {
+        await endAdminSession();
+      } catch (e) {
+        alert('Unable to clear the previous Admin session: ' + e.message);
+        return;
+      }
+    }
     if ((tabName === 'operator' || tabName === 'operator-login') &&
         sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION) && adminNgIssueTypesDirty) {
       const saved = await saveAdminNgIssueTypes();
@@ -226,7 +236,7 @@
           if (status.categoryName !== ownerContext.categoryName || samples.length !== CONFIG.TOTAL_SAMPLES) {
             throw new Error(`Unable to load the saved images for category "${ownerContext.categoryName}".`);
           }
-          await endAdminSession();
+          await endAdminSession(true);
           adminDraftDirty = false;
         } catch (e) {
           alert('Unable to prepare the operator assessment: ' + e.message);
@@ -604,15 +614,47 @@
     }
   }
 
-  async function endAdminSession() {
-    if (sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION)) {
-      await api('admin/logout', 'POST');
-      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
-    }
-    isAdminAuthenticated = false;
-    adminUser = '';
-    reports = [];
+  function clearAdminReferenceCache(clearOperatorState = true) {
     adminDraftSlots = createEmptyAdminDraftSlots();
+    adminDraftDirty = false;
+    selectedCategory = '';
+    sessionStorage.removeItem(CONFIG.STORAGE_KEYS.REFERENCE_CATEGORY);
+    adminNgIssueTypes = [];
+    adminNgIssueCategory = '';
+    adminNgIssueTypesDirty = false;
+    adminNgIssueTypesLoaded = false;
+    reports = [];
+    currentViewedReport = null;
+    document.getElementById('referenceCategoryList').replaceChildren();
+    document.getElementById('referenceCategorySelect').replaceChildren();
+    document.getElementById('ngIssueCategorySelect').replaceChildren();
+    renderAdminSetupGrid();
+    renderAdminNgIssueTypes();
+    if (clearOperatorState) {
+      samples = [];
+      assessmentIssueTypes = [];
+      assessmentCategory = 'Default';
+      stopItemTimer();
+      activeSession = null;
+      clearActiveSessionState();
+      document.getElementById('assessmentSampleImg').removeAttribute('src');
+      document.getElementById('assessmentImgResolution').textContent = '';
+    }
+    updateLoginReadinessUI();
+  }
+
+  async function endAdminSession(preserveAssessmentContext = false) {
+    const token = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
+    try {
+      if (token) await api('admin/logout', 'POST', { preserveAssessmentContext });
+    } finally {
+      sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION);
+      if (!preserveAssessmentContext) sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER);
+      isAdminAuthenticated = false;
+      adminUser = '';
+      reports = [];
+      clearAdminReferenceCache(!preserveAssessmentContext);
+    }
   }
 
   async function openAuthenticatedAdminPage(tabName) {
@@ -675,6 +717,7 @@
     const password = document.getElementById('loginAdminPass').value;
     try {
       const session = await api('admin/login', 'POST', { username, password });
+      clearAdminReferenceCache();
       sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_SESSION, session.token);
       sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER);
       adminUser = session.username;
@@ -872,6 +915,7 @@
         sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ASSESSMENT_OWNER);
         isAdminAuthenticated = false;
         adminUser = '';
+        clearAdminReferenceCache();
         alert('Admin assessment access expired. Please sign in again before starting an assessment.');
         await switchTab('admin-setup');
       } else {
